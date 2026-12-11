@@ -1,0 +1,3349 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCNA 1 (ITNv7) - Závěrečný Test</title>
+    <!-- Načtení Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Načtení písma Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+    <!-- Horní lišta -->
+    <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg shadow-lg shadow-blue-600/20">
+                    CCNA
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl text-white leading-tight">ITNv7 Final Exam</h1>
+                    <p id="header-subtitle" class="text-xs text-slate-400">Kompletní databáze otázek (náhodné pořadí odpovědí)</p>
+                </div>
+            </div>
+
+            <!-- Statistiky v hlavičce -->
+            <div class="flex items-center gap-3 sm:gap-6 text-sm">
+                <div class="bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700/50">
+                    <span class="text-slate-400">Otázek:</span>
+                    <span id="header-total" class="font-semibold text-white ml-1">0</span>
+                </div>
+                <div class="bg-emerald-950/50 px-3 py-1.5 rounded-lg border border-emerald-800/50">
+                    <span class="text-emerald-400">Správně:</span>
+                    <span id="header-correct" class="font-semibold text-emerald-300 ml-1">0</span>
+                </div>
+                <div class="bg-rose-950/50 px-3 py-1.5 rounded-lg border border-rose-800/50">
+                    <span class="text-rose-400">Chybně:</span>
+                    <span id="header-wrong" class="font-semibold text-rose-300 ml-1">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- Ovládací panel režimů -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-mode-quiz" onclick="setMode('quiz')" class="px-4 py-2 rounded-xl font-medium text-sm transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20">
+                        Testování (po jedné)
+                    </button>
+                    <button id="btn-mode-mixed" onclick="setMode('mixed')" class="px-4 py-2 rounded-xl font-medium text-sm transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 flex items-center gap-1.5">
+                        <span>Smíšený test</span>
+                        <span id="badge-mixed-count" class="bg-indigo-600 text-white text-xs px-1.5 py-0.5 rounded-md">25</span>
+                    </button>
+                    <button id="btn-mode-all" onclick="setMode('all')" class="px-4 py-2 rounded-xl font-medium text-sm transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        Všechny otázky (seznam)
+                    </button>
+                    <button id="btn-mode-wrong" onclick="setMode('wrong')" class="px-4 py-2 rounded-xl font-medium text-sm transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 flex items-center gap-1.5">
+                        <span>Procvičit chyby</span>
+                        <span id="badge-wrong" class="bg-rose-600 text-white text-xs px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="shuffleQuestions()" class="px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1.5" title="Zamíchat pořadí otázek i odpovědí">
+                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span>Zamíchat vše</span>
+                    </button>
+                    <button onclick="resetProgress()" class="px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 hover:border-rose-800 text-slate-300 border border-slate-700 transition-colors">
+                        Resetovat test
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel nastavení pro Smíšený test -->
+            <div id="mixed-controls" class="hidden mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300">
+                    <span class="font-medium text-indigo-400">Náhodný mix:</span>
+                    <span>vyvážená kombinace otázek s 1 odpovědí, více odpověďmi i tabulek (bez duplicitních variant).</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="mixed-size-select" onchange="generateMixedSet()" class="bg-slate-950 border border-slate-700 text-slate-200 text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="15">15 otázek</option>
+                        <option value="25" selected>25 otázek</option>
+                        <option value="40">40 otázek</option>
+                        <option value="60">60 otázek (plná zkouška)</option>
+                    </select>
+                    <button onclick="generateMixedSet()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 transition-colors flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span>Nový mix</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vyhledávání (zobrazí se v režimu seznamu) -->
+            <div id="search-container" class="hidden mt-4 pt-4 border-t border-slate-800 flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <input type="text" id="search-input" oninput="renderAllView()" placeholder="Hledat v otázkách, tabulkách nebo odpovědích (např. DHCP, OSPF, firewall, Vlan1, tracert)..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-slate-300 bg-slate-950 px-4 py-2.5 rounded-xl border border-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="toggle-reveal-all" onchange="renderAllView()" class="rounded bg-slate-800 border-slate-600 text-blue-600 focus:ring-blue-500">
+                    <span>Zobrazit všechny správné odpovědi</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- REŽIM 1: Testování po jedné otázce / Smíšený test -->
+        <div id="view-quiz" class="space-y-6">
+            <!-- Progress bar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <div class="flex justify-between text-xs font-medium text-slate-400 mb-2">
+                    <span>Otázka <span id="quiz-current-num" class="text-white font-bold">1</span> z <span id="quiz-total-num" class="text-white font-bold">0</span></span>
+                    <span id="quiz-percent">0% hotovo</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                    <div id="quiz-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Karta aktuální otázky -->
+            <div id="quiz-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-8 shadow-xl">
+                <!-- Dynamický obsah otázky -->
+            </div>
+
+            <!-- Navigace mezi otázkami -->
+            <div class="flex items-center justify-between gap-4">
+                <button id="btn-prev" onclick="prevQuestion()" class="px-5 py-3 rounded-xl font-medium text-sm bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-white transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    Předchozí
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-500 hidden sm:inline">Skok na otázku:</span>
+                    <select id="question-jump" onchange="jumpToQuestion(this.value)" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-blue-500">
+                    </select>
+                </div>
+
+                <button id="btn-next" onclick="nextQuestion()" class="px-5 py-3 rounded-xl font-medium text-sm bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:pointer-events-none text-white transition-colors flex items-center gap-2 shadow-lg shadow-blue-600/20">
+                    Další
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- REŽIM 2: Seznam všech otázek / Chyb -->
+        <div id="view-all" class="hidden space-y-6">
+            <!-- Dynamický seznam karet -->
+        </div>
+
+    </main>
+
+    <!-- Modální okno pro potvrzení resetu -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-2">Resetovat průběh testu?</h3>
+            <p class="text-sm text-slate-400 mb-6">Všechny tvé dosavadní odpovědi a statistiky budou vymazány a všechny možnosti odpovědí se znovu náhodně promíchají.</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300">Zrušit</button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-500 text-white">Ano, resetovat</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Kompletní databáze otázek včetně všech interaktivních tabulek (12, 14, 17, 28, 30, 58, 96, 99, 101, 110, 126, 145, 149, 152, 157) a otázek s výpisy (13, 15, 18, 33, 35, 43, 98)
+        const rawQuestions = [
+            {
+                id: "1",
+                q: "1. Which two traffic types use the Real-Time Transport Protocol (RTP)? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "video", correct: true },
+                    { text: "web", correct: false },
+                    { text: "file transfer", correct: false },
+                    { text: "voice", correct: true },
+                    { text: "peer to peer", correct: false }
+                ]
+            },
+            {
+                id: "2",
+                q: "2. Which wireless technology has low-power and data rate requirements making it popular in home automation applications?",
+                multi: 1,
+                options: [
+                    { text: "ZigBee", correct: true },
+                    { text: "LoRaWAN", correct: false },
+                    { text: "5G", correct: false },
+                    { text: "Wi-Fi", correct: false }
+                ]
+            },
+            {
+                id: "3",
+                q: "3. Which layer of the TCP/IP model provides a route to forward messages through an internetwork?",
+                multi: 1,
+                options: [
+                    { text: "application", correct: false },
+                    { text: "network access", correct: false },
+                    { text: "internet", correct: true },
+                    { text: "transport", correct: false }
+                ]
+            },
+            {
+                id: "4",
+                q: "4. Which type of server relies on record types such as A, NS, AAAA, and MX in order to provide services?",
+                multi: 1,
+                options: [
+                    { text: "DNS", correct: true },
+                    { text: "email", correct: false },
+                    { text: "file", correct: false },
+                    { text: "web", correct: false }
+                ],
+                explanation: "A – an end device IPv4 address | NS – an authoritative name server | AAAA – an end device IPv6 address | MX – a mail exchange record"
+            },
+            {
+                id: "5",
+                q: "5. What are proprietary protocols?",
+                multi: 1,
+                options: [
+                    { text: "protocols developed by private organizations to operate on any vendor hardware", correct: false },
+                    { text: "protocols that can be freely used by any organization or vendor", correct: false },
+                    { text: "protocols developed by organizations who have control over their definition and operation", correct: true },
+                    { text: "a collection of protocols known as the TCP/IP protocol suite", correct: false }
+                ]
+            },
+            {
+                id: "6",
+                q: "6. What service is provided by DNS?",
+                multi: 1,
+                options: [
+                    { text: "Resolves domain names, such as cisco.com, into IP addresses.", correct: true },
+                    { text: "A basic set of rules for exchanging text, graphic images, sound, video, and other multimedia files on the web.", correct: false },
+                    { text: "Allows for data transfers between a client and a file server.", correct: false },
+                    { text: "Uses encryption to secure the exchange of text, graphic images, sound, and video on the web.", correct: false }
+                ]
+            },
+            {
+                id: "7",
+                q: "7. A client packet is received by a server. The packet has a destination port number of 110. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "DNS", correct: false },
+                    { text: "DHCP", correct: false },
+                    { text: "SMTP", correct: false },
+                    { text: "POP3", correct: true }
+                ]
+            },
+            {
+                id: "8",
+                q: "8. What command can be used on a Windows PC to see the IP configuration of that computer?",
+                multi: 1,
+                options: [
+                    { text: "show ip interface brief", correct: false },
+                    { text: "ping", correct: false },
+                    { text: "show interfaces", correct: false },
+                    { text: "ipconfig", correct: true }
+                ]
+            },
+            {
+                id: "9",
+                q: "9. A wired laser printer is attached to a home computer. That printer has been shared so that other computers on the home network can also use the printer. What networking model is in use?",
+                multi: 1,
+                options: [
+                    { text: "client-based", correct: false },
+                    { text: "master-slave", correct: false },
+                    { text: "point-to-point", correct: false },
+                    { text: "peer-to-peer (P2P)", correct: true }
+                ]
+            },
+            {
+                id: "10",
+                q: "10. What characteristic describes a virus?",
+                multi: 1,
+                options: [
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "the use of stolen credentials to access private data", correct: false },
+                    { text: "an attack that slows or crashes a device or network service", correct: false },
+                    { text: "malicious software or code running on an end device", correct: true }
+                ]
+            },
+            {
+                id: "11",
+                q: "11. Three bank employees are using the corporate network. The first employee uses a web browser to view a company web page in order to read some announcements. The second employee accesses the corporate database to perform some financial transactions. The third employee participates in an important live audio conference with other corporate managers in branch offices. If QoS is implemented on this network, what will be the priorities from highest to lowest of the different data types?",
+                multi: 1,
+                options: [
+                    { text: "financial transactions, web page, audio conference", correct: false },
+                    { text: "audio conference, financial transactions, web page", correct: true },
+                    { text: "financial transactions, audio conference, web page", correct: false },
+                    { text: "audio conference, web page, financial transactions", correct: false }
+                ]
+            },
+            {
+                id: "12",
+                type: "matching",
+                q: "12. Match the description to the IPv6 addressing component. (Not all options are used.)",
+                tableHeaders: ["Description", "IPv6 Addressing Component"],
+                rows: [
+                    {
+                        left: "This network portion of the address is assigned by the provider.",
+                        answer: "global routing prefix"
+                    },
+                    {
+                        left: "This part of the address is used by an organization to identify subnets.",
+                        answer: "subnet ID"
+                    },
+                    {
+                        left: "This part of the address is the equivalent to the host portion of an IPv4 address.",
+                        answer: "interface ID"
+                    }
+                ],
+                pool: [
+                    "global routing prefix",
+                    "subnet mask",
+                    "subnet ID",
+                    "interface ID"
+                ],
+                explanation: "Global routing prefix přiděluje poskytovatel (ISP), subnet ID využívá organizace pro podsítě a interface ID odpovídá části pro hostitele."
+            },
+            {
+                id: "13",
+                q: "13. Refer to the exhibit. If Host1 were to transfer a file to the server, what layers of the TCP/IP model would be used?",
+                exhibit: "Topologie: Host1 → Switch1 → Router1 → Router2 → ISP (a Router2 → Switch2 → Server). Přenos souboru přes síť mezi koncovými zařízeními.",
+                multi: 1,
+                options: [
+                    { text: "only application and Internet layers", correct: false },
+                    { text: "only Internet and network access layers", correct: false },
+                    { text: "only application, Internet, and network access layers", correct: false },
+                    { text: "application, transport, Internet, and network access layers", correct: true },
+                    { text: "only application, transport, network, data link, and physical layers", correct: false },
+                    { text: "application, session, transport, network, data link, and physical layers", correct: false }
+                ],
+                explanation: "Model TCP/IP má 4 vrstvy: Application, Transport, Internet a Network Access."
+            },
+            {
+                id: "14",
+                type: "matching",
+                q: "14. Match the characteristic to the forwarding method. (Not all options are used.)",
+                tableHeaders: ["Forwarding Method", "Characteristic"],
+                rows: [
+                    {
+                        left: "Cut-through",
+                        answer: "low latency"
+                    },
+                    {
+                        left: "Cut-through",
+                        answer: "may forward runt frames"
+                    },
+                    {
+                        left: "Cut-through",
+                        answer: "begins forwarding when the destination address is received"
+                    },
+                    {
+                        left: "Store-and-forward",
+                        answer: "always stores the entire frame"
+                    },
+                    {
+                        left: "Store-and-forward",
+                        answer: "checks the CRC before forwarding"
+                    },
+                    {
+                        left: "Store-and-forward",
+                        answer: "checks the frame length before forwarding"
+                    }
+                ],
+                pool: [
+                    "always stores the entire frame",
+                    "checks the CRC before forwarding",
+                    "checks the frame length before forwarding",
+                    "does not forward broadcasts",
+                    "has low latency",
+                    "may forward runt frames",
+                    "begins forwarding when the destination address is received"
+                ],
+                explanation: "Cut-through přepíná rychle po přečtení cílové MAC adresy (může přeposlat poškozené/krátké rámce), store-and-forward uloží celý rámec a ověří FCS/CRC i délku."
+            },
+            {
+                id: "15",
+                q: "15. Refer to the exhibit. The IP address of which device interface should be used as the default gateway setting of host H1?",
+                exhibit: "Topologie: Host H1 je připojen přes switch na rozhraní G0/0 routeru R1 (R1 má také G0/1 a S0/0/0 směrem k R2).",
+                multi: 1,
+                options: [
+                    { text: "R1: S0/0/0", correct: false },
+                    { text: "R2: S0/0/1", correct: false },
+                    { text: "R1: G0/0", correct: true },
+                    { text: "R2: S0/0/0", correct: false }
+                ],
+                explanation: "Výchozí bránou (default gateway) pro H1 je lokální rozhraní routeru ve stejné síti, tedy R1: G0/0."
+            },
+            {
+                id: "16",
+                q: "16. What service is provided by Internet Messenger?",
+                multi: 1,
+                options: [
+                    { text: "An application that allows real-time chatting among remote users.", correct: true },
+                    { text: "Allows remote access to network devices and servers.", correct: false },
+                    { text: "Resolves domain names, such as cisco.com, into IP addresses.", correct: false },
+                    { text: "Uses encryption to provide secure remote access to network devices and servers.", correct: false }
+                ]
+            },
+            {
+                id: "17",
+                type: "matching",
+                q: "17. Refer to the exhibit. Match the network with the correct IP address and prefix that will satisfy the usable host addressing requirements for each network.",
+                exhibit: "Požadavky na hostitele: Network A = 100 Hosts | Network B = 50 Hosts | Network C = 25 Hosts | Network D = 2 Hosts.",
+                tableHeaders: ["Network", "IP Address and Prefix"],
+                rows: [
+                    {
+                        left: "Network A (100 Hosts)",
+                        answer: "192.168.0.128 /25"
+                    },
+                    {
+                        left: "Network B (50 Hosts)",
+                        answer: "192.168.0.0 /26"
+                    },
+                    {
+                        left: "Network C (25 Hosts)",
+                        answer: "192.168.0.96 /27"
+                    },
+                    {
+                        left: "Network D (2 Hosts)",
+                        answer: "192.168.0.80 /30"
+                    }
+                ],
+                pool: [
+                    "192.168.0.96 /27",
+                    "192.168.0.128 /25",
+                    "192.168.0.80 /30",
+                    "192.168.0.0 /26"
+                ],
+                explanation: "/25 = 126 použitelných hostů (pro 100), /26 = 62 hostů (pro 50), /27 = 30 hostů (pro 25), /30 = 2 hosté (pro 2)."
+            },
+            {
+                id: "18",
+                q: "18. Refer to the exhibit. Which protocol was responsible for building the table that is shown?",
+                exhibit: "Výpis zobrazuje sloupce Internet Address, Physical Address (MAC) a Type (dynamic / static) pro rozhraní.",
+                multi: 1,
+                options: [
+                    { text: "DHCP", correct: false },
+                    { text: "ARP", correct: true },
+                    { text: "DNS", correct: false },
+                    { text: "ICMP", correct: false }
+                ],
+                explanation: "Tabulka mapující IP adresy (Internet Address) na MAC adresy (Physical Address) je ARP tabulka."
+            },
+            {
+                id: "19",
+                q: "19. A network administrator notices that some newly installed Ethernet cabling is carrying corrupt and distorted data signals. The new cabling was installed in the ceiling close to fluorescent lights and electrical equipment. Which two factors may interfere with the copper cabling and result in signal distortion and data corruption? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "crosstalk", correct: false },
+                    { text: "extended length of cabling", correct: false },
+                    { text: "RFI", correct: true },
+                    { text: "EMI", correct: true },
+                    { text: "signal attenuation", correct: false }
+                ]
+            },
+            {
+                id: "20",
+                q: "20. A host is trying to send a packet to a device on a remote LAN segment, but there are currently no mappings in its ARP cache. How will the device obtain a destination MAC address?",
+                multi: 1,
+                options: [
+                    { text: "It will send the frame and use its own MAC address as the destination.", correct: false },
+                    { text: "It will send an ARP request for the MAC address of the destination device.", correct: false },
+                    { text: "It will send the frame with a broadcast MAC address.", correct: false },
+                    { text: "It will send a request to the DNS server for the destination MAC address.", correct: false },
+                    { text: "It will send an ARP request for the MAC address of the default gateway.", correct: true }
+                ]
+            },
+            {
+                id: "22",
+                q: "22. A client packet is received by a server. The packet has a destination port number of 53. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "DNS", correct: true },
+                    { text: "NetBIOS (NetBT)", correct: false },
+                    { text: "POP3", correct: false },
+                    { text: "IMAP", correct: false }
+                ]
+            },
+            {
+                id: "23",
+                q: "23. A network administrator is adding a new LAN to a branch office. The new LAN must support 25 connected devices. What is the smallest network mask that the network administrator can use for the new network?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.128", correct: false },
+                    { text: "255.255.255.192", correct: false },
+                    { text: "255.255.255.224", correct: true },
+                    { text: "255.255.255.240", correct: false }
+                ]
+            },
+            {
+                id: "24",
+                q: "24. What characteristic describes a Trojan horse?",
+                multi: 1,
+                options: [
+                    { text: "malicious software or code running on an end device", correct: true },
+                    { text: "an attack that slows or crashes a device or network service", correct: false },
+                    { text: "the use of stolen credentials to access private data", correct: false },
+                    { text: "a network device that filters access and traffic coming into a network", correct: false }
+                ]
+            },
+            {
+                id: "25",
+                q: "25. What service is provided by HTTPS?",
+                multi: 1,
+                options: [
+                    { text: "Uses encryption to provide secure remote access to network devices and servers.", correct: false },
+                    { text: "Resolves domain names, such as cisco.com, into IP addresses.", correct: false },
+                    { text: "Uses encryption to secure the exchange of text, graphic images, sound, and video on the web.", correct: true },
+                    { text: "Allows remote access to network devices and servers.", correct: false }
+                ]
+            },
+            {
+                id: "26",
+                q: "26. A technician with a PC is using multiple applications while connected to the Internet. How is the PC able to keep track of the data flow between multiple application sessions and have each application receive the correct packet flows?",
+                multi: 1,
+                options: [
+                    { text: "The data flow is being tracked based on the destination MAC address of the technician PC.", correct: false },
+                    { text: "The data flow is being tracked based on the source port number that is used by each application.", correct: true },
+                    { text: "The data flow is being tracked based on the source IP address that is used by the PC of the technician.", correct: false },
+                    { text: "The data flow is being tracked based on the destination IP address that is used by the PC of the technician.", correct: false }
+                ]
+            },
+            {
+                id: "27",
+                q: "27. A network administrator is adding a new LAN to a branch office. The new LAN must support 61 connected devices. What is the smallest network mask that the network administrator can use for the new network?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.240", correct: false },
+                    { text: "255.255.255.224", correct: false },
+                    { text: "255.255.255.192", correct: true },
+                    { text: "255.255.255.128", correct: false }
+                ]
+            },
+            {
+                id: "28",
+                type: "matching",
+                q: "28. Refer to the exhibit. Match the network with the correct IP address and prefix that will satisfy the usable host addressing requirements for each network. (Not all options are used.)",
+                exhibit: "Topologie: Router R1 má LAN Network C (25 Hosts) a LAN Network B (50 Hosts), sériový spoj k R2 je Network D (2 Hosts) a R2 má LAN Network A (100 Hosts).",
+                tableHeaders: ["Network", "IP Address and Prefix"],
+                rows: [
+                    {
+                        left: "Network A (100 Hosts)",
+                        answer: "192.168.0.0 /25"
+                    },
+                    {
+                        left: "Network B (50 Hosts)",
+                        answer: "192.168.0.128 /26"
+                    },
+                    {
+                        left: "Network C (25 Hosts)",
+                        answer: "192.168.0.192 /27"
+                    },
+                    {
+                        left: "Network D (2 Hosts)",
+                        answer: "192.168.0.224 /30"
+                    }
+                ],
+                pool: [
+                    "192.168.0.0 /24",
+                    "192.168.0.192 /27",
+                    "192.168.0.228 /32",
+                    "192.168.0.0 /25",
+                    "192.168.0.224 /30",
+                    "192.168.0.128 /26"
+                ],
+                explanation: "Topic 11.7.2: Network A = 192.168.0.0/25 (128 adres / 126 hostů), Network B = 192.168.0.128/26 (64 adres / 62 hostů), Network C = 192.168.0.192/27 (32 adres / 30 hostů), Network D = 192.168.0.224/30 (4 adresy / 2 hosté)."
+            },
+            {
+                id: "29",
+                q: "29. What characteristic describes a DoS attack?",
+                multi: 1,
+                options: [
+                    { text: "the use of stolen credentials to access private data", correct: false },
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "software that is installed on a user device and collects information about the user", correct: false },
+                    { text: "an attack that slows or crashes a device or network service", correct: true }
+                ]
+            },
+            {
+                id: "30",
+                type: "matching",
+                q: "30. Match the application protocols to the correct transport protocols.",
+                tableHeaders: ["Application Protocol", "Transport Protocol"],
+                rows: [
+                    {
+                        left: "FTP",
+                        answer: "TCP"
+                    },
+                    {
+                        left: "HTTP",
+                        answer: "TCP"
+                    },
+                    {
+                        left: "SMTP",
+                        answer: "TCP"
+                    },
+                    {
+                        left: "DHCP",
+                        answer: "UDP"
+                    },
+                    {
+                        left: "TFTP",
+                        answer: "UDP"
+                    }
+                ],
+                pool: [
+                    "TCP",
+                    "UDP"
+                ],
+                allowReusePool: true,
+                explanation: "FTP, HTTP a SMTP používají spolehlivý protokol TCP; DHCP a TFTP používají protokol UDP."
+            },
+            {
+                id: "31",
+                q: "31. What service is provided by SMTP?",
+                multi: 1,
+                options: [
+                    { text: "Allows clients to send email to a mail server and the servers to send email to other servers.", correct: true },
+                    { text: "Allows remote access to network devices and servers.", correct: false },
+                    { text: "Uses encryption to provide secure remote access to network devices and servers.", correct: false },
+                    { text: "An application that allows real-time chatting among remote users.", correct: false }
+                ]
+            },
+            {
+                id: "32",
+                q: "32. Which scenario describes a function provided by the transport layer?",
+                multi: 1,
+                options: [
+                    { text: "A student is using a classroom VoIP phone to call home. The unique identifier burned into the phone is a transport layer address used to contact another network device on the same network.", correct: false },
+                    { text: "A student is playing a short web-based movie with sound. The movie and sound are encoded within the transport layer header.", correct: false },
+                    { text: "A student has two web browser windows open in order to access two web sites. The transport layer ensures the correct web page is delivered to the correct browser window.", correct: true },
+                    { text: "A corporate worker is accessing a web server located on a corporate network. The transport layer formats the screen so the web page appears properly no matter what device is being used to view the web site.", correct: false }
+                ],
+                explanation: "Topic 14.1.2: The source and destination port numbers are used to identify the correct application and window within that application."
+            },
+            {
+                id: "33",
+                q: "33. Refer to the exhibit. Host B on subnet Teachers transmits a packet to host D on subnet Students. Which Layer 2 and Layer 3 addresses are contained in the PDUs that are transmitted from host B to the router?",
+                exhibit: "Host B (Subnet Teachers): IP 172.16.10.200, MAC 00-00-0c-94-36-bb | Router rozhraní (brána): MAC 00-00-0c-94-36-ab | Host D (Subnet Students): IP 172.16.20.200.",
+                multi: 1,
+                options: [
+                    {
+                        text: "Layer 2 destination address = 00-00-0c-94-36-ab\nLayer 2 source address = 00-00-0c-94-36-bb\nLayer 3 destination address = 172.16.20.200\nLayer 3 source address = 172.16.10.200",
+                        correct: true
+                    },
+                    {
+                        text: "Layer 2 destination address = 00-00-0c-94-36-dd\nLayer 2 source address = 00-00-0c-94-36-bb\nLayer 3 destination address = 172.16.20.200\nLayer 3 source address = 172.16.10.200",
+                        correct: false
+                    },
+                    {
+                        text: "Layer 2 destination address = 00-00-0c-94-36-cd\nLayer 2 source address = 00-00-0c-94-36-bb\nLayer 3 destination address = 172.16.20.99\nLayer 3 source address = 172.16.10.200",
+                        correct: false
+                    },
+                    {
+                        text: "Layer 2 destination address = 00-00-0c-94-36-ab\nLayer 2 source address = 00-00-0c-94-36-bb\nLayer 3 destination address = 172.16.20.200\nLayer 3 source address = 172.16.10.100",
+                        correct: false
+                    }
+                ],
+                explanation: "Vrstva 2 (MAC) směřuje na lokální výchozí bránu (router), zatímco vrstva 3 (IP) nese zdrojovou IP Host B a cílovou IP Host D."
+            },
+            {
+                id: "34",
+                q: "34. What does the term \"attenuation\" mean in data communication?",
+                multi: 1,
+                options: [
+                    { text: "strengthening of a signal by a networking device", correct: false },
+                    { text: "leakage of signals from one cable pair to another", correct: false },
+                    { text: "time for a signal to reach its destination", correct: false },
+                    { text: "loss of signal strength as distance increases", correct: true }
+                ]
+            },
+            {
+                id: "35",
+                q: "35. Refer to the exhibit. An administrator is trying to configure the switch but receives the error message that is displayed in the exhibit. What is the problem?",
+                exhibitType: "cli",
+                exhibit: "Switch1> config t\n         ^\n% Invalid input detected at '^' marker.",
+                multi: 1,
+                options: [
+                    { text: "The entire command, configure terminal, must be used.", correct: false },
+                    { text: "The administrator is already in global configuration mode.", correct: false },
+                    { text: "The administrator must first enter privileged EXEC mode before issuing the command.", correct: true },
+                    { text: "The administrator must connect via the console port to access global configuration mode.", correct: false }
+                ],
+                explanation: "Výzva končí znakem '>' (User EXEC mode). Pro vstup do globální konfigurace (configure terminal / config t) je nutné nejprve přejít do privilegovaného režimu příkazem 'enable' (výzva 'Switch1#')."
+            },
+            {
+                id: "36",
+                q: "36. Which two protocols operate at the top layer of the TCP/IP protocol suite? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "TCP", correct: false },
+                    { text: "IP", correct: false },
+                    { text: "UDP", correct: false },
+                    { text: "POP", correct: true },
+                    { text: "DNS", correct: true },
+                    { text: "Ethernet", correct: false }
+                ]
+            },
+            {
+                id: "37",
+                q: "37. A company has a file server that shares a folder named Public. The network security policy specifies that the Public folder is assigned Read-Only rights to anyone who can log into the server while the Edit rights are assigned only to the network admin group. Which component is addressed in the AAA network service framework?",
+                multi: 1,
+                options: [
+                    { text: "automation", correct: false },
+                    { text: "accounting", correct: false },
+                    { text: "authentication", correct: false },
+                    { text: "authorization", correct: true }
+                ]
+            },
+            {
+                id: "38",
+                q: "38. What three requirements are defined by the protocols used in network communcations to allow message transmission across a network? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "message size", correct: true },
+                    { text: "message encoding", correct: true },
+                    { text: "connector specifications", correct: false },
+                    { text: "media selection", correct: false },
+                    { text: "delivery options", correct: true },
+                    { text: "end-device installation", correct: false }
+                ]
+            },
+            {
+                id: "39",
+                q: "39. What are two characteristics of IP? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "does not require a dedicated end-to-end connection", correct: true },
+                    { text: "operates independently of the network media", correct: true },
+                    { text: "retransmits packets if errors occur", correct: false },
+                    { text: "re-assembles out of order packets into the correct order at the receiver end", correct: false },
+                    { text: "guarantees delivery of packets", correct: false }
+                ]
+            },
+            {
+                id: "40",
+                q: "40. An employee of a large corporation remotely logs into the company using the appropriate username and password. The employee is attending an important video conference with a customer concerning a large sale. It is important for the video quality to be excellent during the meeting. The employee is unaware that after a successful login, the connection to the company ISP failed. The secondary connection, however, activated within seconds. The disruption was not noticed by the employee or other employees. What three network characteristics are described in this scenario? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "security", correct: true },
+                    { text: "quality of service", correct: true },
+                    { text: "scalability", correct: false },
+                    { text: "powerline networking", correct: false },
+                    { text: "integrity", correct: false },
+                    { text: "fault tolerance", correct: true }
+                ]
+            },
+            {
+                id: "41",
+                q: "41. What are two common causes of signal degradation when using UTP cabling? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "improper termination", correct: true },
+                    { text: "low-quality shielding in cable", correct: false },
+                    { text: "installing cables in conduit", correct: false },
+                    { text: "low-quality cable or connectors", correct: true },
+                    { text: "loss of light over long distances", correct: false }
+                ]
+            },
+            {
+                id: "42",
+                q: "42. Which subnet would include the address 192.168.1.96 as a usable host address?",
+                multi: 1,
+                options: [
+                    { text: "192.168.1.64/26", correct: true },
+                    { text: "192.168.1.32/27", correct: false },
+                    { text: "192.168.1.32/28", correct: false },
+                    { text: "192.168.1.64/29", correct: false }
+                ]
+            },
+            {
+                id: "43",
+                q: "43. Refer to the exhibit. On the basis of the output, which two statements about network connectivity are correct? (Choose two.)",
+                exhibitType: "cli",
+                exhibit: "C:\\Windows\\system32> tracert 192.168.100.1\nTracing route to 192.168.100.1 over a maximum of 30 hops\n  1    1 ms   <1 ms   <1 ms   10.10.10.10\n  2    2 ms    2 ms    1 ms   192.168.1.22\n  3    2 ms    2 ms    1 ms   192.168.1.62\n  4    2 ms    2 ms    1 ms   172.16.1.1\n  5    2 ms    2 ms    1 ms   192.168.100.1\nTrace complete.",
+                multi: 2,
+                options: [
+                    { text: "This host does not have a default gateway configured.", correct: false },
+                    { text: "There are 4 hops between this device and the device at 192.168.100.1.", correct: true },
+                    { text: "There is connectivity between this device and the device at 192.168.100.1.", correct: true },
+                    { text: "The connectivity between these two hosts allows for videoconferencing calls.", correct: false },
+                    { text: "The average transmission time between the two hosts is 2 milliseconds.", correct: false }
+                ],
+                explanation: "Výpis 'Trace complete.' potvrzuje konektivitu k 192.168.100.1 a mezi zdrojovým PC a cílem leží 4 mezilehlé směrovače (skoky 1 až 4)."
+            },
+            {
+                id: "44",
+                q: "44. Which two statements describe how to assess traffic flow patterns and network traffic types using a protocol analyzer? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Capture traffic on the weekends when most employees are off work.", correct: false },
+                    { text: "Capture traffic during peak utilization times to get a good representation of the different traffic types.", correct: true },
+                    { text: "Only capture traffic in the areas of the network that receive most of the traffic such as the data center.", correct: false },
+                    { text: "Perform the capture on different network segments.", correct: true },
+                    { text: "Only capture WAN traffic because traffic to the web is responsible for the largest amount of traffic on a network.", correct: false }
+                ]
+            },
+            {
+                id: "45",
+                q: "45. What is the consequence of configuring a router with the ipv6 unicast-routing global configuration command?",
+                multi: 1,
+                options: [
+                    { text: "All router interfaces will be automatically activated.", correct: false },
+                    { text: "The IPv6 enabled router interfaces begin sending ICMPv6 Router Advertisement messages.", correct: true },
+                    { text: "Each router interface will generate an IPv6 link-local address.", correct: false },
+                    { text: "It statically creates a global unicast address on this router.", correct: false }
+                ]
+            },
+            {
+                id: "46",
+                q: "46. Which three layers of the OSI model map to the application layer of the TCP/IP model? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "application", correct: true },
+                    { text: "network", correct: false },
+                    { text: "data link", correct: false },
+                    { text: "session", correct: true },
+                    { text: "presentation", correct: true },
+                    { text: "transport", correct: false }
+                ]
+            },
+            {
+                id: "47",
+                q: "47. Refer to the exhibit. If PC1 is sending a packet to PC2 and routing has been configured between the two routers, what will R1 do with the Ethernet frame header attached by PC1?",
+                exhibit: "Topologie: PC1 (192.168.10.8/24) → Switch → R1 (G0/0), sériový spoj R1 (S0/0/0) — R2 (S0/0/0), R2 (G0/0) → Switch → PC2 (192.168.11.5/24).",
+                multi: 1,
+                options: [
+                    { text: "nothing, because the router has a route to the destination network", correct: false },
+                    { text: "open the header and use it to determine whether the data is to be sent out S0/0/0", correct: false },
+                    { text: "open the header and replace the destination MAC address with a new one", correct: false },
+                    { text: "remove the Ethernet header and configure a new Layer 2 header before sending it out S0/0/0", correct: true }
+                ],
+                explanation: "Router při směrování paketu odstraní původní linkovou hlavičku (Ethernet) a pro odeslání přes sériové rozhraní S0/0/0 zapouzdří paket do nové hlavičky 2. vrstvy."
+            },
+            {
+                id: "48",
+                q: "48. What will happen if the default gateway address is incorrectly configured on a host?",
+                multi: 1,
+                options: [
+                    { text: "The host cannot communicate with other hosts in the local network.", correct: false },
+                    { text: "The host cannot communicate with hosts in other networks.", correct: true },
+                    { text: "A ping from the host to 127.0.0.1 would not be successful.", correct: false },
+                    { text: "The host will have to use ARP to determine the correct address of the default gateway.", correct: false },
+                    { text: "The switch will not forward packets initiated by the host.", correct: false }
+                ]
+            },
+            {
+                id: "49",
+                q: "49. What are two features of ARP? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "When a host is encapsulating a packet into a frame, it refers to the MAC address table to determine the mapping of IP addresses to MAC addresses.", correct: false },
+                    { text: "An ARP request is sent to all devices on the Ethernet LAN and contains the IP address of the destination host and its multicast MAC address.", correct: false },
+                    { text: "If a host is ready to send a packet to a local destination device and it has the IP address but not the MAC address of the destination, it generates an ARP broadcast.", correct: true },
+                    { text: "If no device responds to the ARP request, then the originating node will broadcast the data packet to all devices on the network segment.", correct: false },
+                    { text: "If a device receiving an ARP request has the destination IPv4 address, it responds with an ARP reply.", correct: true }
+                ]
+            },
+            {
+                id: "50",
+                q: "50. A network administrator is adding a new LAN to a branch office. The new LAN must support 90 connected devices. What is the smallest network mask that the network administrator can use for the new network?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.128", correct: true },
+                    { text: "255.255.255.240", correct: false },
+                    { text: "255.255.255.248", correct: false },
+                    { text: "255.255.255.224", correct: false }
+                ]
+            },
+            {
+                id: "51",
+                q: "51. What are two ICMPv6 messages that are not present in ICMP for IPv4? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Neighbor Solicitation", correct: true },
+                    { text: "Destination Unreachable", correct: false },
+                    { text: "Host Confirmation", correct: false },
+                    { text: "Time Exceeded", correct: false },
+                    { text: "Router Advertisement", correct: true },
+                    { text: "Route Redirection", correct: false }
+                ]
+            },
+            {
+                id: "52",
+                q: "52. A client packet is received by a server. The packet has a destination port number of 80. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "DHCP", correct: false },
+                    { text: "SMTP", correct: false },
+                    { text: "DNS", correct: false },
+                    { text: "HTTP", correct: true }
+                ]
+            },
+            {
+                id: "53",
+                q: "53. What is an advantage for small organizations of adopting IMAP instead of POP?",
+                multi: 1,
+                options: [
+                    { text: "POP only allows the client to store messages in a centralized way, while IMAP allows distributed storage.", correct: false },
+                    { text: "Messages are kept in the mail servers until they are manually deleted from the email client.", correct: true },
+                    { text: "When the user connects to a POP server, copies of the messages are kept in the mail server for a short time, but IMAP keeps them for a long time.", correct: false },
+                    { text: "IMAP sends and retrieves email, but POP only retrieves email.", correct: false }
+                ]
+            },
+            {
+                id: "54",
+                q: "54. A technician can ping the IP address of the web server of a remote company but cannot successfully ping the URL address of the same web server. Which software utility can the technician use to diagnose the problem?",
+                multi: 1,
+                options: [
+                    { text: "tracert", correct: false },
+                    { text: "ipconfig", correct: false },
+                    { text: "netstat", correct: false },
+                    { text: "nslookup", correct: true }
+                ]
+            },
+            {
+                id: "55 (Varianta 1)",
+                q: "55 (Varianta 1). Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "implements CSMA/CD over legacy shared half-duplex media", correct: false },
+                    { text: "enables IPv4 and IPv6 to utilize the same physical medium", correct: true },
+                    { text: "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper", correct: false },
+                    { text: "implements a process to delimit fields within an Ethernet 2 frame", correct: false },
+                    { text: "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame", correct: true }
+                ]
+            },
+            {
+                id: "55 (Varianta 2)",
+                q: "55 (Varianta 2). Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "responsible for internal structure of Ethernet frame", correct: false },
+                    { text: "applies source and destination MAC addresses to Ethernet frame", correct: false },
+                    { text: "handles communication between upper layer networking software and Ethernet NIC hardware", correct: true },
+                    { text: "adds Ethernet control information to network protocol data", correct: true },
+                    { text: "implements trailer with frame check sequence for error detection", correct: false }
+                ]
+            },
+            {
+                id: "55 (Varianta 3)",
+                q: "55 (Varianta 3). Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper", correct: false },
+                    { text: "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame", correct: true },
+                    { text: "implements CSMA/CD over legacy shared half-duplex media", correct: false },
+                    { text: "adds Ethernet control information to network protocol data", correct: true },
+                    { text: "applies source and destination MAC addresses to Ethernet frame", correct: false }
+                ]
+            },
+            {
+                id: "55 (Varianta 4)",
+                q: "55 (Varianta 4). Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "enables IPv4 and IPv6 to utilize the same physical medium", correct: true },
+                    { text: "adds Ethernet control information to network protocol data", correct: true },
+                    { text: "applies source and destination MAC addresses to Ethernet frame", correct: false },
+                    { text: "responsible for the internal structure of Ethernet frame", correct: false },
+                    { text: "implements trailer with frame check sequence for error detection", correct: false }
+                ]
+            },
+            {
+                id: "55 (Varianta 5)",
+                q: "55 (Varianta 5). Which two functions are performed at the LLC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "enables IPv4 and IPv6 to utilize the same physical medium", correct: true },
+                    { text: "applies source and destination MAC addresses to Ethernet frame", correct: false },
+                    { text: "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper", correct: false },
+                    { text: "handles communication between upper layer networking software and Ethernet NIC hardware", correct: true },
+                    { text: "responsible for internal structure of Ethernet frame", correct: false }
+                ]
+            },
+            {
+                id: "56",
+                q: "56. The global configuration command ip default-gateway 172.16.100.1 is applied to a switch. What is the effect of this command?",
+                multi: 1,
+                options: [
+                    { text: "The switch can communicate with other hosts on the 172.16.100.0 network.", correct: false },
+                    { text: "The switch can be remotely managed from a host on another network.", correct: true },
+                    { text: "The switch is limited to sending and receiving frames to and from the gateway 172.16.100.1.", correct: false },
+                    { text: "The switch will have a management interface with the address 172.16.100.1.", correct: false }
+                ]
+            },
+            {
+                id: "57",
+                q: "57. What happens when the transport input ssh command is entered on the switch vty lines?",
+                multi: 1,
+                options: [
+                    { text: "The SSH client on the switch is enabled.", correct: false },
+                    { text: "The switch requires a username/password combination for remote access.", correct: false },
+                    { text: "Communication between the switch and remote users is encrypted.", correct: true },
+                    { text: "The switch requires remote connections via a proprietary client software.", correct: false }
+                ]
+            },
+            {
+                id: "58",
+                type: "matching",
+                q: "58. Match the type of threat with the cause. (Not all options are used.)",
+                tableHeaders: ["Type of Threat", "Cause"],
+                rows: [
+                    {
+                        left: "electrical threats",
+                        answer: "voltage spikes, insufficient supply voltage (brownouts), unconditioned power (noise), and total power loss"
+                    },
+                    {
+                        left: "hardware threats",
+                        answer: "physical damage to servers, routers, switches, cabling plant, and workstations"
+                    },
+                    {
+                        left: "environmental threats",
+                        answer: "temperature extremes (too hot or too cold) or humidity extremes (too wet or too dry)"
+                    },
+                    {
+                        left: "maintenance threats",
+                        answer: "poor handling of key electrical components (electrostatic discharge), lack of critical spare parts, poor cabling, and poor labeling"
+                    }
+                ],
+                pool: [
+                    "temperature extremes (too hot or too cold) or humidity extremes (too wet or too dry)",
+                    "poor handling of key electrical components (electrostatic discharge), lack of critical spare parts, poor cabling, and poor labeling",
+                    "voltage spikes, insufficient supply voltage (brownouts), unconditioned power (noise), and total power loss",
+                    "physical damage to servers, routers, switches, cabling plant, and workstations"
+                ],
+                explanation: "Elektrické hrozby = výkyvy a výpadky napájení; hardwarové = fyzické poškození zařízení; environmentální = extrémy teploty a vlhkosti; údržbové = elektrostatický výboj (ESD), chybějící náhradní díly a špatná kabeláž."
+            },
+            {
+                id: "59",
+                q: "59. A disgruntled employee is using some free wireless networking tools to determine information about the enterprise wireless networks. This person is planning on using this information to hack the wireless network. What type of attack is this?",
+                multi: 1,
+                options: [
+                    { text: "DoS", correct: false },
+                    { text: "access", correct: false },
+                    { text: "reconnaissance", correct: true },
+                    { text: "Trojan horse", correct: false }
+                ]
+            },
+            {
+                id: "60",
+                q: "60. What service is provided by HTTP?",
+                multi: 1,
+                options: [
+                    { text: "Uses encryption to secure the exchange of text, graphic images, sound, and video on the web.", correct: false },
+                    { text: "Allows for data transfers between a client and a file server.", correct: false },
+                    { text: "An application that allows real-time chatting among remote users.", correct: false },
+                    { text: "A basic set of rules for exchanging text, graphic images, sound, video, and other multimedia files on the web.", correct: true }
+                ]
+            },
+            {
+                id: "61",
+                q: "61. A client packet is received by a server. The packet has a destination port number of 67. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "FTP", correct: false },
+                    { text: "DHCP", correct: true },
+                    { text: "Telnet", correct: false },
+                    { text: "SSH", correct: false }
+                ]
+            },
+            {
+                id: "62",
+                q: "62. What are two problems that can be caused by a large number of ARP request and reply messages? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Switches become overloaded because they concentrate all the traffic from the attached subnets.", correct: false },
+                    { text: "The ARP request is sent as a broadcast, and will flood the entire subnet.", correct: true },
+                    { text: "The network may become overloaded because ARP reply messages have a very large payload due to the 48-bit MAC address and 32-bit IP address that they contain.", correct: false },
+                    { text: "A large number of ARP request and reply messages may slow down the switching process, leading the switch to make many changes in its MAC table.", correct: false },
+                    { text: "All ARP request messages must be processed by all nodes on the local network.", correct: true }
+                ]
+            },
+            {
+                id: "63",
+                q: "63. A group of Windows PCs in a new subnet has been added to an Ethernet network. When testing the connectivity, a technician finds that these PCs can access local network resources but not the Internet resources. To troubleshoot the problem, the technician wants to initially confirm the IP address and DNS configurations on the PCs, and also verify connectivity to the local router. Which three Windows CLI commands and utilities will provide the necessary information? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "netsh interface ipv6 show neighbor", correct: false },
+                    { text: "arp -a", correct: false },
+                    { text: "tracert", correct: false },
+                    { text: "ping", correct: true },
+                    { text: "ipconfig", correct: true },
+                    { text: "nslookup", correct: true },
+                    { text: "telnet", correct: false }
+                ],
+                explanation: "Topic 17.5.1: ipconfig a nslookup poskytují IP a DNS konfiguraci, ping ověřuje konektivitu k výchozí bráně."
+            },
+            {
+                id: "64",
+                q: "64. During the process of forwarding traffic, what will the router do immediately after matching the destination IP address to a network on a directly connected routing table entry?",
+                multi: 1,
+                options: [
+                    { text: "analyze the destination IP address", correct: false },
+                    { text: "switch the packet to the directly connected interface", correct: true },
+                    { text: "look up the next-hop address for the packet", correct: false },
+                    { text: "discard the traffic after consulting the route table", correct: false }
+                ],
+                explanation: "Topic 8.5.1: Když je cílová adresa na přímo připojeném rozhraní, paket je okamžitě přepnut na toto rozhraní."
+            },
+            {
+                id: "65",
+                q: "65. What characteristic describes antispyware?",
+                multi: 1,
+                options: [
+                    { text: "applications that protect end devices from becoming infected with malicious software", correct: true },
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "software on a router that filters traffic based on IP addresses or applications", correct: false },
+                    { text: "a tunneling protocol that provides remote users with secure access into the network of an organization", correct: false }
+                ]
+            },
+            {
+                id: "66",
+                q: "66. A network administrator needs to keep the user ID, password, and session contents private when establishing remote CLI connectivity with a switch to manage it. Which access method should be chosen?",
+                multi: 1,
+                options: [
+                    { text: "Telnet", correct: false },
+                    { text: "AUX", correct: false },
+                    { text: "SSH", correct: true },
+                    { text: "Console", correct: false }
+                ]
+            },
+            {
+                id: "67",
+                q: "67. What are the two most effective ways to defend against malware? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Implement a VPN.", correct: false },
+                    { text: "Implement network firewalls.", correct: false },
+                    { text: "Implement RAID.", correct: false },
+                    { text: "Implement strong passwords.", correct: false },
+                    { text: "Update the operating system and other application software.", correct: true },
+                    { text: "Install and update antivirus software.", correct: true }
+                ]
+            },
+            {
+                id: "68",
+                q: "68. Which type of security threat would be responsible if a spreadsheet add-on disables the local software firewall?",
+                multi: 1,
+                options: [
+                    { text: "brute-force attack", correct: false },
+                    { text: "Trojan horse", correct: true },
+                    { text: "DoS", correct: false },
+                    { text: "buffer overflow", correct: false }
+                ]
+            },
+            {
+                id: "69",
+                q: "69. Which frame field is created by a source node and used by a destination node to ensure that a transmitted data signal has not been altered by interference, distortion, or signal loss?",
+                multi: 1,
+                options: [
+                    { text: "User Datagram Protocol field", correct: false },
+                    { text: "transport layer error check field", correct: false },
+                    { text: "flow control field", correct: false },
+                    { text: "frame check sequence field", correct: true },
+                    { text: "error correction process field", correct: false }
+                ]
+            },
+            {
+                id: "70",
+                q: "70. A network administrator is adding a new LAN to a branch office. The new LAN must support 4 connected devices. What is the smallest network mask that the network administrator can use for the new network?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.248", correct: true },
+                    { text: "255.255.255.0", correct: false },
+                    { text: "255.255.255.128", correct: false },
+                    { text: "255.255.255.192", correct: false }
+                ]
+            },
+            {
+                id: "71",
+                q: "71. What service is provided by POP3?",
+                multi: 1,
+                options: [
+                    { text: "Retrieves email from the server by downloading the email to the local mail application of the client.", correct: true },
+                    { text: "An application that allows real-time chatting among remote users.", correct: false },
+                    { text: "Allows remote access to network devices and servers.", correct: false },
+                    { text: "Uses encryption to provide secure remote access to network devices and servers.", correct: false }
+                ]
+            },
+            {
+                id: "72",
+                q: "72. What two security solutions are most likely to be used only in a corporate environment? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "antispyware", correct: false },
+                    { text: "virtual private networks", correct: true },
+                    { text: "intrusion prevention systems", correct: true },
+                    { text: "strong passwords", correct: false },
+                    { text: "antivirus software", correct: false }
+                ]
+            },
+            {
+                id: "73",
+                q: "73. What characteristic describes antivirus software?",
+                multi: 1,
+                options: [
+                    { text: "applications that protect end devices from becoming infected with malicious software", correct: true },
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "a tunneling protocol that provides remote users with secure access into the network of an organization", correct: false },
+                    { text: "software on a router that filters traffic based on IP addresses or applications", correct: false }
+                ]
+            },
+            {
+                id: "74",
+                q: "74. What mechanism is used by a router to prevent a received IPv4 packet from traveling endlessly on a network?",
+                multi: 1,
+                options: [
+                    { text: "It checks the value of the TTL field and if it is 0, it discards the packet and sends a Destination Unreachable message to the source host.", correct: false },
+                    { text: "It checks the value of the TTL field and if it is 100, it discards the packet and sends a Destination Unreachable message to the source host.", correct: false },
+                    { text: "It decrements the value of the TTL field by 1 and if the result is 0, it discards the packet and sends a Time Exceeded message to the source host.", correct: true },
+                    { text: "It increments the value of the TTL field by 1 and if the result is 100, it discards the packet and sends a Parameter Problem message to the source host.", correct: false }
+                ]
+            },
+            {
+                id: "75",
+                q: "75. A client packet is received by a server. The packet has a destination port number of 69. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "DNS", correct: false },
+                    { text: "DHCP", correct: false },
+                    { text: "SMTP", correct: false },
+                    { text: "TFTP", correct: true }
+                ]
+            },
+            {
+                id: "76",
+                q: "76. An administrator defined a local user account with a secret password on router R1 for use with SSH. Which three additional steps are required to configure R1 to accept only encrypted SSH connections? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "Configure DNS on the router.", correct: false },
+                    { text: "Generate two-way pre-shared keys.", correct: false },
+                    { text: "Configure the IP domain name on the router.", correct: true },
+                    { text: "Generate the SSH keys.", correct: true },
+                    { text: "Enable inbound vty SSH sessions.", correct: true },
+                    { text: "Enable inbound vty Telnet sessions.", correct: false }
+                ]
+            },
+            {
+                id: "77 (Varianta 1)",
+                q: "77 (Varianta 1). Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "handles communication between upper layer networking software and Ethernet NIC hardware", correct: false },
+                    { text: "implements trailer with frame check sequence for error detection", correct: true },
+                    { text: "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame", correct: false },
+                    { text: "implements a process to delimit fields within an Ethernet 2 frame", correct: true },
+                    { text: "adds Ethernet control information to network protocol data", correct: false }
+                ]
+            },
+            {
+                id: "77 (Varianta 2)",
+                q: "77 (Varianta 2). Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame", correct: false },
+                    { text: "adds Ethernet control information to network protocol data", correct: false },
+                    { text: "responsible for internal structure of Ethernet frame", correct: true },
+                    { text: "enables IPv4 and IPv6 to utilize the same physical medium", correct: false },
+                    { text: "implements trailer with frame check sequence for error detection", correct: true }
+                ]
+            },
+            {
+                id: "77 (Varianta 3)",
+                q: "77 (Varianta 3). Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "integrates Layer 2 flows between 10 Gigabit Ethernet over fiber and 1 Gigabit Ethernet over copper", correct: true },
+                    { text: "enables IPv4 and IPv6 to utilize the same physical medium", correct: false },
+                    { text: "handles communication between upper layer networking software and Ethernet NIC hardware", correct: false },
+                    { text: "adds Ethernet control information to network protocol data", correct: false },
+                    { text: "implements CSMA/CD over legacy shared half-duplex media", correct: true }
+                ]
+            },
+            {
+                id: "77 (Varianta 4)",
+                q: "77 (Varianta 4). Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "applies delimiting of Ethernet frame fields to synchronize communication between nodes", correct: true },
+                    { text: "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame", correct: false },
+                    { text: "adds Ethernet control information to network protocol data", correct: false },
+                    { text: "implements trailer with frame check sequence for error detection", correct: true },
+                    { text: "handles communication between upper layer networking software and Ethernet NIC hardware", correct: false }
+                ]
+            },
+            {
+                id: "77 (Varianta 5)",
+                q: "77 (Varianta 5). Which two functions are performed at the MAC sublayer of the OSI Data Link Layer to facilitate Ethernet communication? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "applies delimiting of Ethernet frame fields to synchronize communication between nodes", correct: true },
+                    { text: "applies source and destination MAC addresses to Ethernet frame", correct: true },
+                    { text: "places information in the Ethernet frame that identifies which network layer protocol is being encapsulated by the frame", correct: false },
+                    { text: "handles communication between upper layer networking software and Ethernet NIC hardware", correct: false },
+                    { text: "adds Ethernet control information to network protocol data", correct: false }
+                ]
+            },
+            {
+                id: "78",
+                q: "78. An IPv6 enabled device sends a data packet with the destination address of FF02::2. What is the target of this packet?",
+                multi: 1,
+                options: [
+                    { text: "all IPv6 enabled devices on the local link", correct: false },
+                    { text: "all IPv6 DHCP servers", correct: false },
+                    { text: "all IPv6 enabled devices across the network", correct: false },
+                    { text: "all IPv6 configured routers on the local link", correct: true }
+                ]
+            },
+            {
+                id: "79",
+                q: "79. What are the three parts of an IPv6 global unicast address? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "subnet ID", correct: true },
+                    { text: "subnet mask", correct: false },
+                    { text: "broadcast address", correct: false },
+                    { text: "global routing prefix", correct: true },
+                    { text: "interface ID", correct: true }
+                ]
+            },
+            {
+                id: "80",
+                q: "80. A network administrator is designing the layout of a new wireless network. Which three areas of concern should be accounted for when building a wireless network? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "extensive cabling", correct: false },
+                    { text: "mobility options", correct: false },
+                    { text: "packet collision", correct: false },
+                    { text: "interference", correct: true },
+                    { text: "security", correct: true },
+                    { text: "coverage area", correct: true }
+                ]
+            },
+            {
+                id: "81",
+                q: "81. A new network administrator has been asked to enter a banner message on a Cisco device. What is the fastest way a network administrator could test whether the banner is properly configured?",
+                multi: 1,
+                options: [
+                    { text: "Enter CTRL-Z at the privileged mode prompt.", correct: false },
+                    { text: "Exit global configuration mode.", correct: false },
+                    { text: "Power cycle the device.", correct: false },
+                    { text: "Reboot the device.", correct: false },
+                    { text: "Exit privileged EXEC mode and press Enter.", correct: true }
+                ]
+            },
+            {
+                id: "82",
+                q: "82. What method is used to manage contention-based access on a wireless network?",
+                multi: 1,
+                options: [
+                    { text: "token passing", correct: false },
+                    { text: "CSMA/CA", correct: true },
+                    { text: "priority ordering", correct: false },
+                    { text: "CSMA/CD", correct: false }
+                ]
+            },
+            {
+                id: "83",
+                q: "83. What is a function of the data link layer?",
+                multi: 1,
+                options: [
+                    { text: "provides the formatting of data", correct: false },
+                    { text: "provides end-to-end delivery of data between hosts", correct: false },
+                    { text: "provides delivery of data between two applications", correct: false },
+                    { text: "provides for the exchange of frames over a common local media", correct: true }
+                ]
+            },
+            {
+                id: "84",
+                q: "84. What is the purpose of the TCP sliding window?",
+                multi: 1,
+                options: [
+                    { text: "to ensure that segments arrive in order at the destination", correct: false },
+                    { text: "to end communication when data transmission is complete", correct: false },
+                    { text: "to inform a source to retransmit data from a specific point forward", correct: false },
+                    { text: "to request that a source decrease the rate at which it transmits data", correct: true }
+                ]
+            },
+            {
+                id: "85",
+                q: "85. What characteristic describes spyware?",
+                multi: 1,
+                options: [
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "software that is installed on a user device and collects information about the user", correct: true },
+                    { text: "an attack that slows or crashes a device or network service", correct: false },
+                    { text: "the use of stolen credentials to access private data", correct: false }
+                ]
+            },
+            {
+                id: "86",
+                q: "86. Which switching method drops frames that fail the FCS check?",
+                multi: 1,
+                options: [
+                    { text: "store-and-forward switching", correct: true },
+                    { text: "borderless switching", correct: false },
+                    { text: "ingress port buffering", correct: false },
+                    { text: "cut-through switching", correct: false }
+                ]
+            },
+            {
+                id: "87",
+                q: "87. Which range of link-local addresses can be assigned to an IPv6-enabled interface?",
+                multi: 1,
+                options: [
+                    { text: "FEC0::/10", correct: false },
+                    { text: "FDEE::/7", correct: false },
+                    { text: "FE80::/10", correct: true },
+                    { text: "FF00::/8", correct: false }
+                ]
+            },
+            {
+                id: "88",
+                q: "88. What service is provided by FTP?",
+                multi: 1,
+                options: [
+                    { text: "A basic set of rules for exchanging text, graphic images, sound, video, and other multimedia files on the web.", correct: false },
+                    { text: "An application that allows real-time chatting among remote users.", correct: false },
+                    { text: "Allows for data transfers between a client and a file server.", correct: true },
+                    { text: "Uses encryption to secure the exchange of text, graphic images, sound, and video on the web.", correct: false }
+                ]
+            },
+            {
+                id: "89",
+                q: "89. A user is attempting to access http://www.cisco.com/ without success. Which two configuration values must be set on the host to allow this access? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "DNS server", correct: true },
+                    { text: "source port number", correct: false },
+                    { text: "HTTP server", correct: false },
+                    { text: "source MAC address", correct: false },
+                    { text: "default gateway", correct: true }
+                ]
+            },
+            {
+                id: "90",
+                q: "90. Which two statements accurately describe an advantage or a disadvantage when deploying NAT for IPv4 in a network? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "NAT adds authentication capability to IPv4.", correct: false },
+                    { text: "NAT introduces problems for some applications that require end-to-end connectivity.", correct: true },
+                    { text: "NAT will impact negatively on switch performance.", correct: false },
+                    { text: "NAT provides a solution to slow down the IPv4 address depletion.", correct: true },
+                    { text: "NAT improves packet handling.", correct: false },
+                    { text: "NAT causes routing tables to include more information.", correct: false }
+                ]
+            },
+            {
+                id: "91",
+                q: "91. What would be the interface ID of an IPv6 enabled interface with a MAC address of 1C-6F-65-C2-BD-F8 when the interface ID is generated by using the EUI-64 process?",
+                multi: 1,
+                options: [
+                    { text: "0C6F:65FF:FEC2:BDF8", correct: false },
+                    { text: "1E6F:65FF:FEC2:BDF8", correct: true },
+                    { text: "C16F:65FF:FEC2:BDF8", correct: false },
+                    { text: "106F:65FF:FEC2:BDF8", correct: false }
+                ]
+            },
+            {
+                id: "92",
+                q: "92. Refer to the exhibit. PC1 issues an ARP request because it needs to send a packet to PC2. In this scenario, what will happen next?",
+                exhibit: "Topologie: PC1 (Fa0/1) a PC2 (Fa0/2) jsou připojeny ke stejnému switchi SW1 (Fa0/3 → RT1 Fa0/0 → RT1 Fa0/1 → SW2 Fa0/2 → PC3 Fa0/1).",
+                multi: 1,
+                options: [
+                    { text: "SW1 will send an ARP reply with the SW1 Fa0/1 MAC address.", correct: false },
+                    { text: "SW1 will send an ARP reply with the PC2 MAC address.", correct: false },
+                    { text: "PC2 will send an ARP reply with the PC2 MAC address.", correct: true },
+                    { text: "RT1 will send an ARP reply with the RT1 Fa0/0 MAC address.", correct: false },
+                    { text: "RT1 will send an ARP reply with the PC2 MAC address.", correct: false }
+                ],
+                explanation: "PC1 i PC2 jsou ve stejné lokální síti (LAN). Switch SW1 rozešle ARP broadcast a přímo PC2 odpoví unicast zprávou ARP reply se svou vlastní MAC adresou."
+            },
+            {
+                id: "93",
+                q: "93. What service is provided by BOOTP?",
+                multi: 1,
+                options: [
+                    { text: "Uses encryption to secure the exchange of text, graphic images, sound, and video on the web.", correct: false },
+                    { text: "Allows for data transfers between a client and a file server.", correct: false },
+                    { text: "Legacy application that enables a diskless workstation to discover its own IP address and find a BOOTP server on the network.", correct: true },
+                    { text: "A basic set of rules for exchanging text, graphic images, sound, video, and other multimedia files on the web.", correct: false }
+                ]
+            },
+            {
+                id: "94",
+                q: "94. What characteristic describes adware?",
+                multi: 1,
+                options: [
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "software that is installed on a user device and collects information about the user", correct: true },
+                    { text: "the use of stolen credentials to access private data", correct: false },
+                    { text: "an attack that slows or crashes a device or network service", correct: false }
+                ]
+            },
+            {
+                id: "95",
+                q: "95. When a switch configuration includes a user-defined error threshold on a per-port basis, to which switching method will the switch revert when the error threshold is reached?",
+                multi: 1,
+                options: [
+                    { text: "cut-through", correct: false },
+                    { text: "store-and-forward", correct: true },
+                    { text: "fast-forward", correct: false },
+                    { text: "fragment-free", correct: false }
+                ]
+            },
+            {
+                id: "96",
+                type: "matching",
+                q: "96. Match a statement to the related network model. (Not all options are used.)",
+                tableHeaders: ["Network Model", "Statement"],
+                rows: [
+                    {
+                        left: "peer-to-peer network",
+                        answer: "no dedicated server is required"
+                    },
+                    {
+                        left: "peer-to-peer network",
+                        answer: "client and server roles are set on a per request basis"
+                    },
+                    {
+                        left: "peer-to-peer application",
+                        answer: "requires a specific user interface"
+                    },
+                    {
+                        left: "peer-to-peer application",
+                        answer: "a background service is required"
+                    }
+                ],
+                pool: [
+                    "requires a specific user interface",
+                    "no dedicated server is required",
+                    "a background service is required",
+                    "client and server roles are set on a per request basis",
+                    "devices can only function in one role at a time"
+                ],
+                explanation: "Peer-to-peer síť nepotřebuje dedikovaný server a role klienta/serveru se mění podle požadavku. Peer-to-peer aplikace vyžaduje specifické uživatelské rozhraní a službu běžící na pozadí."
+            },
+            {
+                id: "97",
+                q: "97. What are two primary responsibilities of the Ethernet MAC sublayer? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "error detection", correct: false },
+                    { text: "frame delimiting", correct: false },
+                    { text: "accessing the media", correct: true },
+                    { text: "data encapsulation", correct: true },
+                    { text: "logical addressing", correct: false }
+                ]
+            },
+            {
+                id: "98",
+                q: "98. Refer to the exhibit. What three facts can be determined from the viewable output of the show ip interface brief command? (Choose three.)",
+                exhibitType: "cli",
+                exhibit: "Switch# show ip interface brief\nInterface              IP-Address      OK? Method Status   Protocol\nFastEthernet0/1        unassigned      YES manual up       up\nFastEthernet0/2        unassigned      YES manual down     down\nFastEthernet0/3        unassigned      YES manual down     down\nFastEthernet0/5        unassigned      YES manual down     down\nFastEthernet0/6        unassigned      YES manual down     down\n(output omitted)\nFastEthernet0/23       unassigned      YES manual down     down\nFastEthernet0/24       unassigned      YES manual down     down\nVlan1                  192.168.11.3    YES manual up       up",
+                multi: 3,
+                options: [
+                    { text: "Two physical interfaces have been configured.", correct: false },
+                    { text: "The switch can be remotely managed.", correct: true },
+                    { text: "One device is attached to a physical interface.", correct: true },
+                    { text: "Passwords have been configured on the switch.", correct: false },
+                    { text: "Two devices are attached to the switch.", correct: false },
+                    { text: "The default SVI has been configured.", correct: true }
+                ],
+                explanation: "Rozhraní Vlan1 (výchozí SVI) má přiřazenou IP adresu 192.168.11.3 a je ve stavu up/up (umožňuje vzdálenou správu) a pouze jeden fyzický port (FastEthernet0/1) je aktivní (up/up)."
+            },
+            {
+                id: "99",
+                type: "matching",
+                q: "99. Match each type of frame field to its function. (Not all options are used.)",
+                tableHeaders: ["Frame Field", "Function"],
+                rows: [
+                    {
+                        left: "addressing",
+                        answer: "This field helps to direct the frame toward its destination."
+                    },
+                    {
+                        left: "error detection",
+                        answer: "This field checks if the frame has been damaged during the transfer."
+                    },
+                    {
+                        left: "type",
+                        answer: "This field is used by the LLC to identify the Layer 3 protocol."
+                    },
+                    {
+                        left: "frame start",
+                        answer: "This field identifies the beginning of a frame."
+                    }
+                ],
+                pool: [
+                    "This field checks if the frame has been damaged during the transfer.",
+                    "This field identifies special flow control services.",
+                    "This field helps to direct the frame toward its destination.",
+                    "This field identifies the beginning of a frame.",
+                    "This field is used by the LLC to identify the Layer 3 protocol."
+                ],
+                explanation: "Addressing směruje rámec k cíli, error detection (FCS) ověřuje poškození při přenosu, type určuje protokol 3. vrstvy pro LLC a frame start označuje začátek rámce."
+            },
+            {
+                id: "100",
+                q: "100. What is the subnet ID associated with the IPv6 address 2001:DA48:FC5:A4:3D1B::1/64?",
+                multi: 1,
+                options: [
+                    { text: "2001:DA48::/64", correct: false },
+                    { text: "2001:DA48:FC5::A4:/64", correct: false },
+                    { text: "2001:DA48:FC5:A4::/64", correct: true },
+                    { text: "2001::/64", correct: false }
+                ]
+            },
+            {
+                id: "101",
+                type: "matching",
+                q: "101. Match the firewall function to the type of threat protection it provides to the network. (Not all options are used.)",
+                tableHeaders: ["Firewall Function", "Threat Protection Type"],
+                rows: [
+                    {
+                        left: "prevents access by port number",
+                        answer: "application filtering"
+                    },
+                    {
+                        left: "prevents access based on IP or MAC address",
+                        answer: "packet filtering"
+                    },
+                    {
+                        left: "prevents unsolicited incoming sessions",
+                        answer: "stateful packet inspection"
+                    },
+                    {
+                        left: "prevents access to websites",
+                        answer: "URL filtering"
+                    }
+                ],
+                pool: [
+                    "packet filtering",
+                    "URL filtering",
+                    "network address translator",
+                    "stateful packet inspection",
+                    "application filtering"
+                ],
+                explanation: "Application filtering blokuje podle čísel portů, packet filtering podle IP/MAC adres, stateful packet inspection brání nevyžádaným příchozím relacím a URL filtering blokuje webové stránky."
+            },
+            {
+                id: "102",
+                q: "102. Users are reporting longer delays in authentication and in accessing network resources during certain time periods of the week. What kind of information should network engineers check to find out if this situation is part of a normal network behavior?",
+                multi: 1,
+                options: [
+                    { text: "syslog records and messages", correct: false },
+                    { text: "the network performance baseline", correct: true },
+                    { text: "debug output and packet captures", correct: false },
+                    { text: "network configuration files", correct: false }
+                ]
+            },
+            {
+                id: "103",
+                q: "103. How does the service password-encryption command enhance password security on Cisco routers and switches?",
+                multi: 1,
+                options: [
+                    { text: "It requires encrypted passwords to be used when connecting remotely to a router or switch with Telnet.", correct: false },
+                    { text: "It encrypts passwords that are stored in router or switch configuration files.", correct: true },
+                    { text: "It requires that a user type encrypted passwords to gain console access to a router or switch.", correct: false },
+                    { text: "It encrypts passwords as they are sent across the network.", correct: false }
+                ]
+            },
+            {
+                id: "104",
+                q: "104. Which two statements are correct in a comparison of IPv4 and IPv6 packet headers? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "The Source Address field name from IPv4 is kept in IPv6.", correct: true },
+                    { text: "The Version field from IPv4 is not kept in IPv6.", correct: false },
+                    { text: "The Destination Address field is new in IPv6.", correct: false },
+                    { text: "The Header Checksum field name from IPv4 is kept in IPv6.", correct: false },
+                    { text: "The Time-to-Live field from IPv4 has been replaced by the Hop Limit field in IPv6.", correct: true }
+                ]
+            },
+            {
+                id: "105",
+                q: "105. A network administrator wants to have the same network mask for all networks at a particular small site. The site has the following networks and number of devices: IP phones – 22 addresses, PCs – 20 addresses needed, Printers – 2 addresses needed, Scanners – 2 addresses needed. The network administrator has deemed that 192.168.10.0/24 is to be the network used at this site. Which single subnet mask would make the most efficient use of the available addresses to use for the four subnetworks?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.192", correct: false },
+                    { text: "255.255.255.252", correct: false },
+                    { text: "255.255.255.240", correct: false },
+                    { text: "255.255.255.248", correct: false },
+                    { text: "255.255.255.0", correct: false },
+                    { text: "255.255.255.224", correct: true }
+                ]
+            },
+            {
+                id: "106",
+                q: "106. What characteristic describes identity theft?",
+                multi: 1,
+                options: [
+                    { text: "the use of stolen credentials to access private data", correct: true },
+                    { text: "software on a router that filters traffic based on IP addresses or applications", correct: false },
+                    { text: "software that identifies fast-spreading threats", correct: false },
+                    { text: "a tunneling protocol that provides remote users with secure access into the network of an organization", correct: false }
+                ]
+            },
+            {
+                id: "107",
+                q: "107. A network administrator is adding a new LAN to a branch office. The new LAN must support 200 connected devices. What is the smallest network mask that the network administrator can use for the new network?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.240", correct: false },
+                    { text: "255.255.255.0", correct: true },
+                    { text: "255.255.255.248", correct: false },
+                    { text: "255.255.255.224", correct: false }
+                ]
+            },
+            {
+                id: "108",
+                q: "108. What are three commonly followed standards for constructing and installing cabling? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "cost per meter (foot)", correct: false },
+                    { text: "cable lengths", correct: true },
+                    { text: "connector color", correct: false },
+                    { text: "pinouts", correct: true },
+                    { text: "connector types", correct: true },
+                    { text: "tensile strength of plastic insulator", correct: false }
+                ]
+            },
+            {
+                id: "109",
+                q: "109. Refer to the exhibit. What is wrong with the displayed termination?",
+                exhibit: "Fotografie zakončení kroucené dvoulinky (UTP) v konektoru RJ-45: plášť kabelu končí daleko před konektorem a jednotlivé žíly jsou na dlouhém úseku rozpletené.",
+                multi: 1,
+                options: [
+                    { text: "The woven copper braid should not have been removed.", correct: false },
+                    { text: "The wrong type of connector is being used.", correct: false },
+                    { text: "The untwisted length of each wire is too long.", correct: true },
+                    { text: "The wires are too thick for the connector that is used.", correct: false }
+                ],
+                explanation: "Rozpletená část jednotlivých párů vodičů je příliš dlouhá (a plášť není zalisovaný uvnitř konektoru), což zvyšuje přeslechy (crosstalk) a rušení."
+            },
+            {
+                id: "110",
+                type: "matching",
+                q: "110. Match the characteristic to the category. (Not all options are used.)",
+                tableHeaders: ["Category", "Characteristic"],
+                rows: [
+                    {
+                        left: "IP address",
+                        answer: "contained in the Layer 3 header"
+                    },
+                    {
+                        left: "IP address",
+                        answer: "separated into a network portion and a unique identifier"
+                    },
+                    {
+                        left: "IP address",
+                        answer: "32 or 128 bits"
+                    },
+                    {
+                        left: "MAC address",
+                        answer: "contained in the Layer 2 header"
+                    },
+                    {
+                        left: "MAC address",
+                        answer: "separated into OUI and a unique identifier"
+                    },
+                    {
+                        left: "MAC address",
+                        answer: "48 bits"
+                    }
+                ],
+                pool: [
+                    "contained in the Layer 3 header",
+                    "contained in the Layer 2 header",
+                    "separated into OUI and a unique identifier",
+                    "separated into a network portion and a unique identifier",
+                    "32 or 128 bits",
+                    "48 bits",
+                    "64 bits"
+                ],
+                explanation: "IP adresa je v hlavičce 3. vrstvy, dělí se na síťovou a hostitelskou část a má 32 (IPv4) nebo 128 bitů (IPv6). MAC adresa je v hlavičce 2. vrstvy, skládá se z OUI a jedinečného identifikátoru a má 48 bitů."
+            },
+            {
+                id: "111",
+                q: "111. A client packet is received by a server. The packet has a destination port number of 143. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "IMAP", correct: true },
+                    { text: "FTP", correct: false },
+                    { text: "SSH", correct: false },
+                    { text: "Telnet", correct: false }
+                ]
+            },
+            {
+                id: "112",
+                q: "112. What are two characteristics shared by TCP and UDP? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "default window size", correct: false },
+                    { text: "connectionless communication", correct: false },
+                    { text: "port numbering", correct: true },
+                    { text: "3-way handshake", correct: false },
+                    { text: "ability to to carry digitized voice", correct: false },
+                    { text: "use of checksum", correct: true }
+                ]
+            },
+            {
+                id: "113",
+                q: "113. Refer to the exhibit. Which two network addresses can be assigned to the network containing 10 hosts? Your answers should waste the fewest addresses, not reuse addresses that are already assigned, and stay within the 10.18.10.0/24 range of addresses. (Choose two.)",
+                exhibit: "Topologie: Router R1 se třemi LAN větvemi v rozsahu 10.18.10.0/24 → 1. síť: 10.18.10.0/26, 2. síť: 10.18.10.192/29, 3. síť: 10 hosts.",
+                multi: 2,
+                options: [
+                    { text: "10.18.10.200/28", correct: false },
+                    { text: "10.18.10.208/28", correct: true },
+                    { text: "10.18.10.240/27", correct: false },
+                    { text: "10.18.10.200/27", correct: false },
+                    { text: "10.18.10.224/27", correct: false },
+                    { text: "10.18.10.224/28", correct: true }
+                ],
+                explanation: "Pro 10 hostitelů je nejúspornější maska /28 (14 použitelných adres, bloky po 16). Blok 10.18.10.192–207 je částečně obsazen sítí .192/29, proto jsou volné první následující /28 bloky: 10.18.10.208/28 a 10.18.10.224/28."
+            },
+            {
+                id: "114",
+                q: "114. A client packet is received by a server. The packet has a destination port number of 21. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "FTP", correct: true },
+                    { text: "LDAP", correct: false },
+                    { text: "SLP", correct: false },
+                    { text: "SNMP", correct: false }
+                ]
+            },
+            {
+                id: "115",
+                q: "115. What attribute of a NIC would place it at the data link layer of the OSI model?",
+                multi: 1,
+                options: [
+                    { text: "attached Ethernet cable", correct: false },
+                    { text: "IP address", correct: false },
+                    { text: "MAC address", correct: true },
+                    { text: "RJ-45 port", correct: false },
+                    { text: "TCP/IP protocol stack", correct: false }
+                ]
+            },
+            {
+                id: "116",
+                q: "116. A network administrator is adding a new LAN to a branch office. The new LAN must support 10 connected devices. What is the smallest network mask that the network administrator can use for the new network?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.192", correct: false },
+                    { text: "255.255.255.248", correct: false },
+                    { text: "255.255.255.224", correct: false },
+                    { text: "255.255.255.240", correct: true }
+                ]
+            },
+            {
+                id: "117",
+                q: "117. What technique is used with UTP cable to help protect against signal interference from crosstalk?",
+                multi: 1,
+                options: [
+                    { text: "wrapping a foil shield around the wire pairs", correct: false },
+                    { text: "twisting the wires together into pairs", correct: true },
+                    { text: "terminating the cable with special grounded connectors", correct: false },
+                    { text: "encasing the cables within a flexible plastic sheath", correct: false }
+                ]
+            },
+            {
+                id: "118",
+                q: "118. Refer to the exhibit. The network administrator has assigned the LAN of LBMISS an address range of 192.168.10.0. This address range has been subnetted using a /29 prefix. In order to accommodate a new building, the technician has decided to use the fifth subnet for configuring the new network (subnet zero is the first subnet). By company policies, the router interface is always assigned the first usable host address and the workgroup server is given the last usable host address. Which configuration should be entered into the properties of the workgroup server to allow connectivity to the Internet?",
+                exhibit: "Topologie: Router LBMISS (připojený k ISP) → Switch → PCs a Server. Rozsah 192.168.10.0 s maskou /29 (5. podsíť, počítáno od nulté).",
+                multi: 1,
+                options: [
+                    { text: "IP address: 192.168.10.65 subnet mask: 255.255.255.240, default gateway: 192.168.10.76", correct: false },
+                    { text: "IP address: 192.168.10.38 subnet mask: 255.255.255.240, default gateway: 192.168.10.33", correct: false },
+                    { text: "IP address: 192.168.10.38 subnet mask: 255.255.255.248, default gateway: 192.168.10.33", correct: true },
+                    { text: "IP address: 192.168.10.41 subnet mask: 255.255.255.248, default gateway: 192.168.10.46", correct: false },
+                    { text: "IP address: 192.168.10.254 subnet mask: 255.255.255.0, default gateway: 192.168.10.1", correct: false }
+                ],
+                explanation: "Prefix /29 (255.255.255.248) dělí síť po 8 adresách: 1. = .0, 2. = .8, 3. = .16, 4. = .24, 5. podsíť = 192.168.10.32/29. První použitelná (brána) je .33, poslední použitelná (server) je .38."
+            },
+            {
+                id: "119",
+                q: "119. Refer to the exhibit. The switches are in their default configuration. Host A needs to communicate with host D, but host A does not have the MAC address for its default gateway. Which network hosts will receive the ARP request sent by host A?",
+                exhibit: "Topologie: Host A, Host B a Host C jsou připojeny ke stejnému switchi jako rozhraní routeru R1. Router R1 je propojen s routerem R2, za kterým je druhý switch a Host D.",
+                multi: 1,
+                options: [
+                    { text: "only host D", correct: false },
+                    { text: "only router R1", correct: false },
+                    { text: "only hosts A, B, and C", correct: false },
+                    { text: "only hosts A, B, C, and D", correct: false },
+                    { text: "only hosts B and C", correct: false },
+                    { text: "only hosts B, C, and router R1", correct: true }
+                ],
+                explanation: "ARP požadavek je broadcast v rámci lokální sítě (broadcast domény). Switch jej rozešle na všechny porty kromě zdrojového (Host A), takže jej obdrží Host B, Host C a router R1 (který broadcast dál nepropouští)."
+            },
+            {
+                id: "121",
+                q: "121. Refer to the exhibit. A network engineer has been given the network address of 192.168.99.0 and a subnet mask of 255.255.255.192 to subnet across the four networks shown. How many total host addresses are unused across all four subnets?",
+                exhibit: "Topologie: 3 routery propojené dvěma sériovými linkami (Network C a Network B) a dvěma LAN sítěmi (Network A = 30 hosts, Network D = 14 hosts). Síť 192.168.99.0 s maskou 255.255.255.192 (/26).",
+                multi: 1,
+                options: [
+                    { text: "88", correct: false },
+                    { text: "200", correct: true },
+                    { text: "72", correct: false },
+                    { text: "224", correct: false },
+                    { text: "158", correct: false }
+                ],
+                explanation: "Maska 255.255.255.192 (/26) vytváří 4 podsítě po 62 použitelných adresách (celkem 4 × 62 = 248 adres). Obsazeno je 30 (Network A) + 14 (Network D) + 2 (Network C) + 2 (Network B) = 48 adres. Nevyužito zbývá 248 - 48 = 200 adres."
+            },
+            {
+                id: "122",
+                q: "122. Which connector is used with twisted-pair cabling in an Ethernet LAN?",
+                exhibit: "Na výběr jsou fotografie konektorů: LC connector (optický), SC connector (optický), BNC (koaxiální), RJ 11 (telefonní 4pinový) a RJ 45 (8pinový).",
+                multi: 1,
+                options: [
+                    { text: "LC connector", correct: false },
+                    { text: "SC connector", correct: false },
+                    { text: "BNC", correct: false },
+                    { text: "RJ 11", correct: false },
+                    { text: "RJ 45", correct: true }
+                ],
+                explanation: "Pro kroucenou dvoulinku (UTP/STP) v sítích Ethernet LAN se používá 8pinový modulární konektor RJ-45."
+            },
+            {
+                id: "123",
+                q: "123. A client packet is received by a server. The packet has a destination port number of 22. What service is the client requesting?",
+                multi: 1,
+                options: [
+                    { text: "SSH", correct: true },
+                    { text: "SMB/CIFS", correct: false },
+                    { text: "HTTPS", correct: false },
+                    { text: "SLP", correct: false }
+                ]
+            },
+            {
+                id: "124",
+                q: "124. What characteristic describes an IPS?",
+                multi: 1,
+                options: [
+                    { text: "a tunneling protocol that provides remote users with secure access into the network of an organization", correct: false },
+                    { text: "a network device that filters access and traffic coming into a network", correct: false },
+                    { text: "software that identifies fast-spreading threats", correct: true },
+                    { text: "software on a router that filters traffic based on IP addresses or applications", correct: false }
+                ]
+            },
+            {
+                id: "125",
+                q: "125. What service is provided by DHCP?",
+                multi: 1,
+                options: [
+                    { text: "An application that allows real-time chatting among remote users.", correct: false },
+                    { text: "Allows remote access to network devices and servers.", correct: false },
+                    { text: "Dynamically assigns IP addresses to end and intermediary devices.", correct: true },
+                    { text: "Uses encryption to provide secure remote access to network devices and servers.", correct: false }
+                ]
+            },
+            {
+                id: "126",
+                type: "matching",
+                q: "126. Match the header field with the appropriate layer of the OSI model. (Not all options are used.)",
+                tableHeaders: ["Layer", "Header Field"],
+                rows: [
+                    {
+                        left: "Layer 2",
+                        answer: "802.2 header"
+                    },
+                    {
+                        left: "Layer 2",
+                        answer: "FCS (Frame Check Sequence)"
+                    },
+                    {
+                        left: "Layer 2",
+                        answer: "Destination MAC Address"
+                    },
+                    {
+                        left: "Layer 3",
+                        answer: "TTL"
+                    },
+                    {
+                        left: "Layer 3",
+                        answer: "Source IP Address"
+                    },
+                    {
+                        left: "Layer 4",
+                        answer: "Acknowledgment Number"
+                    },
+                    {
+                        left: "Layer 4",
+                        answer: "Destination Port Number"
+                    }
+                ],
+                pool: [
+                    "Source IP Address",
+                    "Destination Port Number",
+                    "Destination Options",
+                    "FCS (Frame Check Sequence)",
+                    "802.2 header",
+                    "TTL",
+                    "Acknowledgment Number",
+                    "Destination MAC Address"
+                ],
+                explanation: "Layer 2 (Linková): 802.2 header, FCS, Destination MAC Address | Layer 3 (Síťová): TTL, Source IP Address | Layer 4 (Transportní): Acknowledgment Number, Destination Port Number."
+            },
+            {
+                id: "127",
+                q: "127. Refer to the exhibit. The switches have a default configuration. Host A needs to communicate with host D, but host A does not have the MAC address for the default gateway. Which network devices will receive the ARP request sent by host A?",
+                exhibit: "Topologie: Host A, Host B a Host C jsou připojeny ke stejnému switchi jako router R1. Router R1 je propojen s routerem R2, za kterým je druhý switch a Host D.",
+                multi: 1,
+                options: [
+                    { text: "only host D", correct: false },
+                    { text: "only hosts A, B, C, and D", correct: false },
+                    { text: "only hosts B and C", correct: false },
+                    { text: "only hosts B, C, and router R1", correct: true },
+                    { text: "only hosts A, B, and C", correct: false },
+                    { text: "only router R1", correct: false }
+                ],
+                explanation: "ARP požadavek se šíří pouze v lokální broadcast doméně – přijmou jej tedy všechna ostatní zařízení připojená k prvnímu switchi: Host B, Host C a rozhraní routeru R1."
+            },
+            {
+                id: "128",
+                q: "128. Which wireless technology has low-power and low-data rate requirements making it popular in IoT environments?",
+                multi: 1,
+                options: [
+                    { text: "Bluetooth", correct: false },
+                    { text: "Zigbee", correct: true },
+                    { text: "WiMAX", correct: false },
+                    { text: "Wi-Fi", correct: false }
+                ]
+            },
+            {
+                id: "129",
+                q: "129. What two ICMPv6 message types must be permitted through IPv6 access control lists to allow resolution of Layer 3 addresses to Layer 2 MAC addresses? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "neighbor solicitations", correct: true },
+                    { text: "echo requests", correct: false },
+                    { text: "neighbor advertisements", correct: true },
+                    { text: "echo replies", correct: false },
+                    { text: "router solicitations", correct: false },
+                    { text: "router advertisements", correct: false }
+                ]
+            },
+            {
+                id: "130",
+                q: "130. A client is using SLAAC to obtain an IPv6 address for its interface. After an address has been generated and applied to the interface, what must the client do before it can begin to use this IPv6 address?",
+                multi: 1,
+                options: [
+                    { text: "It must send a DHCPv6 INFORMATION-REQUEST message to request the address of the DNS server.", correct: false },
+                    { text: "It must send a DHCPv6 REQUEST message to the DHCPv6 server to request permission to use this address.", correct: false },
+                    { text: "It must send an ICMPv6 Router Solicitation message to determine what default gateway it should use.", correct: false },
+                    { text: "It must send an ICMPv6 Neighbor Solicitation message to ensure that the address is not already in use on the network.", correct: true }
+                ]
+            },
+            {
+                id: "131",
+                q: "131. Two pings were issued from a host on a local network. The first ping was issued to the IP address of the default gateway of the host and it failed. The second ping was issued to the IP address of a host outside the local network and it was successful. What is a possible cause for the failed ping?",
+                multi: 1,
+                options: [
+                    { text: "The default gateway is not operational.", correct: false },
+                    { text: "The default gateway device is configured with the wrong IP address.", correct: false },
+                    { text: "Security rules are applied to the default gateway device, preventing it from processing ping requests.", correct: true },
+                    { text: "The TCP/IP stack on the default gateway is not working properly.", correct: false }
+                ]
+            },
+            {
+                id: "132",
+                q: "132. An organization is assigned an IPv6 address block of 2001:db8:0:ca00::/56. How many subnets can be created without using bits in the interface ID space?",
+                multi: 1,
+                options: [
+                    { text: "256", correct: true },
+                    { text: "512", correct: false },
+                    { text: "1024", correct: false },
+                    { text: "4096", correct: false }
+                ]
+            },
+            {
+                id: "133",
+                q: "133. What subnet mask is needed if an IPv4 network has 40 devices that need IP addresses and address space is not to be wasted?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.0", correct: false },
+                    { text: "255.255.255.240", correct: false },
+                    { text: "255.255.255.128", correct: false },
+                    { text: "255.255.255.192", correct: true },
+                    { text: "255.255.255.224", correct: false }
+                ]
+            },
+            {
+                id: "134",
+                q: "134. Refer to the exhibit. If host A sends an IP packet to host B, what will the destination address be in the frame when it leaves host A?",
+                exhibit: "Host A: IP 172.168.10.99 /26, MAC AA:AA:AA:AA:AA:AA | Router R2 (brána pro A): IP 172.168.10.65 /26, MAC BB:BB:BB:BB:BB:BB | Spoj R2–R1: 172.168.10.129/30 – 172.168.10.130/30 | Router R1 (brána pro B): IP 172.168.11.65 /26, MAC CC:CC:CC:CC:CC:CC | Host B: IP 172.168.11.88 /26, MAC DD:DD:DD:DD:DD:DD.",
+                multi: 1,
+                options: [
+                    { text: "DD:DD:DD:DD:DD:DD", correct: false },
+                    { text: "172.168.10.99", correct: false },
+                    { text: "CC:CC:CC:CC:CC:CC", correct: false },
+                    { text: "172.168.10.65", correct: false },
+                    { text: "BB:BB:BB:BB:BB:BB", correct: true },
+                    { text: "AA:AA:AA:AA:AA:AA", correct: false }
+                ],
+                explanation: "Host B je v jiné podsíti, proto cílovou adresou v linkovém rámci (Layer 2) opouštějícím Host A musí být MAC adresa jeho výchozí brány (routeru R2), tedy BB:BB:BB:BB:BB:BB."
+            },
+            {
+                id: "135",
+                q: "135. What is a benefit of using cloud computing in networking?",
+                multi: 1,
+                options: [
+                    { text: "Technology is integrated into every-day appliances allowing them to interconnect with other devices, making them more ‘smart’ or automated.", correct: false },
+                    { text: "Network capabilities are extended without requiring investment in new infrastructure, personnel, or software.", correct: true },
+                    { text: "End users have the freedom to use personal tools to access information and communicate across a business network.", correct: false },
+                    { text: "Home networking uses existing electrical wiring to connect devices to the network wherever there is an electrical outlet, saving the cost of installing data cables.", correct: false }
+                ]
+            },
+            {
+                id: "136",
+                q: "136. Which two statements are correct about MAC and IP addresses during data transmission if NAT is not involved? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Destination IP addresses in a packet header remain constant along the entire path to a target host.", correct: true },
+                    { text: "Destination MAC addresses will never change in a frame that goes across seven routers.", correct: false },
+                    { text: "Every time a frame is encapsulated with a new destination MAC address, a new destination IP address is needed.", correct: false },
+                    { text: "Destination and source MAC addresses have local significance and change every time a frame goes from one LAN to another.", correct: true },
+                    { text: "A packet that has crossed four routers has changed the destination IP address four times.", correct: false }
+                ]
+            },
+            {
+                id: "137",
+                q: "137. What is one main characteristic of the data link layer?",
+                multi: 1,
+                options: [
+                    { text: "It generates the electrical or optical signals that represent the 1 and 0 on the media.", correct: false },
+                    { text: "It converts a stream of data bits into a predefined code.", correct: false },
+                    { text: "It shields the upper layer protocol from being aware of the physical medium to be used in the communication.", correct: true },
+                    { text: "It accepts Layer 3 packets and decides the path by which to forward the packet to a remote network.", correct: false }
+                ]
+            },
+            {
+                id: "138",
+                q: "138. What are three characteristics of the CSMA/CD process? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "The device with the electronic token is the only one that can transmit after a collision.", correct: false },
+                    { text: "A device listens and waits until the media is not busy before transmitting.", correct: true },
+                    { text: "After detecting a collision, hosts can attempt to resume transmission after a random time delay has expired.", correct: true },
+                    { text: "All of the devices on a segment see data that passes on the network medium.", correct: true },
+                    { text: "A jam signal indicates that the collision has cleared and the media is not busy.", correct: false },
+                    { text: "Devices can be configured with a higher transmission priority.", correct: false }
+                ]
+            },
+            {
+                id: "139",
+                q: "139. Which information does the show startup-config command display?",
+                multi: 1,
+                options: [
+                    { text: "the IOS image copied into RAM", correct: false },
+                    { text: "the bootstrap program in the ROM", correct: false },
+                    { text: "the contents of the current running configuration file in the RAM", correct: false },
+                    { text: "the contents of the saved configuration file in the NVRAM", correct: true }
+                ]
+            },
+            {
+                id: "140",
+                q: "140. Which two commands can be used on a Windows host to display the routing table? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "netstat -s", correct: false },
+                    { text: "route print", correct: true },
+                    { text: "show ip route", correct: false },
+                    { text: "netstat -r", correct: true },
+                    { text: "tracert", correct: false }
+                ]
+            },
+            {
+                id: "141",
+                q: "141. What are two functions that are provided by the network layer? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "directing data packets to destination hosts on other networks", correct: true },
+                    { text: "placing data on the network medium", correct: false },
+                    { text: "carrying data between processes that are running on source and destination hosts", correct: false },
+                    { text: "providing dedicated end-to-end connections", correct: false },
+                    { text: "providing end devices with a unique network identifier", correct: true }
+                ]
+            },
+            {
+                id: "142 (Varianta 1)",
+                q: "142 (Varianta 1). Which two statements describe features of an IPv4 routing table on a router? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Directly connected interfaces will have two route source codes in the routing table: C and S .", correct: false },
+                    { text: "If there are two or more possible routes to the same destination, the route associated with the higher metric value is included in the routing table.", correct: false },
+                    { text: "The netstat -r command can be used to display the routing table of a router.", correct: false },
+                    { text: "The routing table lists the MAC addresses of each active interface.", correct: false },
+                    { text: "It stores information about routes derived from the active router interfaces.", correct: true },
+                    { text: "If a default static route is configured in the router, an entry will be included in the routing table with source code S .", correct: true }
+                ]
+            },
+            {
+                id: "142 (Varianta 2)",
+                q: "142 (Varianta 2). Which two statements describe features of an IPv4 routing table on a router? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "The netstat -r command can be used to display the routing table of a router.", correct: false },
+                    { text: "The routing table stores information about routes derived from the active router interfaces.", correct: true },
+                    { text: "The routing table lists the MAC addresses of each active interface.", correct: false },
+                    { text: "Directly connected interfaces will have two route source codes in the routing table: C and S .", correct: false },
+                    { text: "If a default static route is configured in the router, an entry will be included in the routing table with source code S", correct: true }
+                ]
+            },
+            {
+                id: "143",
+                q: "143. What characteristic describes a VPN?",
+                multi: 1,
+                options: [
+                    { text: "software on a router that filters traffic based on IP addresses or applications", correct: false },
+                    { text: "software that identifies fast-spreading threats", correct: false },
+                    { text: "a tunneling protocol that provides remote users with secure access into the network of an organization", correct: true },
+                    { text: "a network device that filters access and traffic coming into a network", correct: false }
+                ]
+            },
+            {
+                id: "144",
+                q: "144. Why would a Layer 2 switch need an IP address?",
+                multi: 1,
+                options: [
+                    { text: "to enable the switch to send broadcast frames to attached PCs", correct: false },
+                    { text: "to enable the switch to function as a default gateway", correct: false },
+                    { text: "to enable the switch to be managed remotely", correct: true },
+                    { text: "to enable the switch to receive frames from attached PCs", correct: false }
+                ]
+            },
+            {
+                id: "145",
+                type: "matching",
+                q: "145. Match each description to its corresponding term. (Not all options are used.)",
+                tableHeaders: ["Term", "Description"],
+                rows: [
+                    {
+                        left: "message encapsulation",
+                        answer: "the process of placing one message format inside another message format"
+                    },
+                    {
+                        left: "message sizing",
+                        answer: "the process of breaking up a long message into individual pieces before being sent over the network"
+                    },
+                    {
+                        left: "message encoding",
+                        answer: "the process of converting information from one format into another acceptable for transmission"
+                    }
+                ],
+                pool: [
+                    "the process of placing one message format inside another message format",
+                    "the process of breaking up a long message into individual pieces before being sent over the network",
+                    "the process of converting information from one format into another acceptable for transmission"
+                ],
+                explanation: "Encapsulation = vložení jednoho formátu zprávy do jiného; sizing = rozdělení dlouhé zprávy na menší části; encoding = převod dat do formátu vhodného pro přenos."
+            },
+            {
+                id: "146",
+                q: "146. A user sends an HTTP request to a web server on a remote network. During encapsulation for this request, what information is added to the address field of a frame to indicate the destination?",
+                multi: 1,
+                options: [
+                    { text: "the network domain of the destination host", correct: false },
+                    { text: "the IP address of the default gateway", correct: false },
+                    { text: "the MAC address of the destination host", correct: false },
+                    { text: "the MAC address of the default gateway", correct: true }
+                ]
+            },
+            {
+                id: "147",
+                q: "147. What is an advantage to using a protocol that is defined by an open standard?",
+                multi: 1,
+                options: [
+                    { text: "A company can monopolize the market.", correct: false },
+                    { text: "The protocol can only be run on equipment from a specific vendor.", correct: false },
+                    { text: "An open standard protocol is not controlled or regulated by standards organizations.", correct: false },
+                    { text: "It encourages competition and promotes choices.", correct: true }
+                ]
+            },
+            {
+                id: "148",
+                q: "148. Data is being sent from a source PC to a destination server. Which three statements correctly describe the function of TCP or UDP in this situation? (Choose three.)",
+                multi: 3,
+                options: [
+                    { text: "The source port field identifies the running application or service that will handle data returning to the PC.", correct: true },
+                    { text: "The TCP process running on the PC randomly selects the destination port when establishing a session with the server.", correct: false },
+                    { text: "UDP segments are encapsulated within IP packets for transport across the network.", correct: true },
+                    { text: "The UDP destination port number identifies the application or service on the server which will handle the data.", correct: true },
+                    { text: "TCP is the preferred protocol when a function requires lower network overhead.", correct: false },
+                    { text: "The TCP source port number identifies the sending host on the network.", correct: false }
+                ]
+            },
+            {
+                id: "149",
+                type: "matching",
+                q: "149. Match each description with the corresponding TCP mechanism. (Not all options are used.)",
+                tableHeaders: ["Description", "TCP Mechanism"],
+                rows: [
+                    {
+                        left: "number of bytes a destination device can accept and process at one time",
+                        answer: "window size"
+                    },
+                    {
+                        left: "used to identify missing segments of data",
+                        answer: "sequence numbers"
+                    },
+                    {
+                        left: "method of managing segments of data loss",
+                        answer: "retransmission"
+                    },
+                    {
+                        left: "received by a sender before transmitting more segments in a session",
+                        answer: "acknowledgment"
+                    }
+                ],
+                pool: [
+                    "acknowledgment",
+                    "retransmission",
+                    "FCS",
+                    "sequence numbers",
+                    "window size"
+                ],
+                explanation: "Window size určuje kolik bajtů může cíl najednou přijmout; sequence numbers odhalují chybějící segmenty; retransmission zajišťuje opakované odeslání ztracených dat; acknowledgment potvrzuje přijetí."
+            },
+            {
+                id: "150",
+                q: "150. Refer to the exhibit. A company uses the address block of 128.107.0.0/16 for its network. What subnet mask would provide the maximum number of equal size subnets while providing enough host addresses for each subnet in the exhibit?",
+                exhibit: "Topologie: Centrální router připojený ke 4 routerům se sítěmi o velikosti: 75 Hosts, 100 Hosts, 25 Hosts a 50 Hosts. Adresní blok 128.107.0.0/16.",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.192", correct: false },
+                    { text: "255.255.255.0", correct: false },
+                    { text: "255.255.255.128", correct: true },
+                    { text: "255.255.255.240", correct: false },
+                    { text: "255.255.255.224", correct: false }
+                ],
+                explanation: "Největší podsíť vyžaduje 100 hostitelů. Nejmenší maska se stejnou velikostí podsítí, která pojme alespoň 100 adres, je /25 (255.255.255.128), což poskytuje 126 použitelných hostů na podsíť."
+            },
+            {
+                id: "151",
+                q: "151. A network administrator wants to have the same subnet mask for three subnetworks at a small site. The site has the following networks and numbers of devices: Subnetwork A: IP phones – 10 addresses, Subnetwork B: PCs – 8 addresses, Subnetwork C: Printers – 2 addresses. What single subnet mask would be appropriate to use for the three subnetworks?",
+                multi: 1,
+                options: [
+                    { text: "255.255.255.0", correct: false },
+                    { text: "255.255.255.240", correct: true },
+                    { text: "255.255.255.248", correct: false },
+                    { text: "255.255.255.252", correct: false }
+                ]
+            },
+            {
+                id: "152",
+                type: "matching",
+                q: "152. Match each item to the type of topology diagram on which it is typically identified. (Not all options are used.)",
+                tableHeaders: ["Topology Diagram", "Item"],
+                rows: [
+                    {
+                        left: "physical topology diagram",
+                        answer: "location of a desktop PC in a classroom"
+                    },
+                    {
+                        left: "physical topology diagram",
+                        answer: "path of cables that connect rooms to wiring closets"
+                    },
+                    {
+                        left: "logical topology diagram",
+                        answer: "IP address of a server"
+                    }
+                ],
+                pool: [
+                    "IP address of a server",
+                    "location of a desktop PC in a classroom",
+                    "USB port on a desktop PC in a classroom",
+                    "path of cables that connect rooms to wiring closets"
+                ],
+                explanation: "Fyzická topologie ukazuje fyzické umístění zařízení a vedení kabelů; logická topologie zobrazuje logické adresování (IP adresy, sítě)."
+            },
+            {
+                id: "153",
+                q: "153. What two pieces of information are displayed in the output of the show ip interface brief command? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "IP addresses", correct: true },
+                    { text: "interface descriptions", correct: false },
+                    { text: "MAC addresses", correct: false },
+                    { text: "next-hop addresses", correct: false },
+                    { text: "Layer 1 statuses", correct: true },
+                    { text: "speed and duplex settings", correct: false }
+                ]
+            },
+            {
+                id: "154",
+                q: "154. A user is complaining that an external web page is taking longer than normal to load. The web page does eventually load on the user machine. Which tool should the technician use with administrator privileges in order to locate where the issue is in the network?",
+                multi: 1,
+                options: [
+                    { text: "ping", correct: false },
+                    { text: "nslookup", correct: false },
+                    { text: "tracert", correct: true },
+                    { text: "ipconfig /displaydns", correct: false }
+                ]
+            },
+            {
+                id: "155",
+                q: "155. Which value, that is contained in an IPv4 header field, is decremented by each router that receives a packet?",
+                multi: 1,
+                options: [
+                    { text: "Header Length", correct: false },
+                    { text: "Differentiated Services", correct: false },
+                    { text: "Time-to-Live", correct: true },
+                    { text: "Fragment Offset", correct: false }
+                ]
+            },
+            {
+                id: "156",
+                q: "156. A network technician is researching the use of fiber optic cabling in a new technology center. Which two issues should be considered before implementing fiber optic media? (Choose two.)",
+                multi: 2,
+                options: [
+                    { text: "Fiber optic cabling requires different termination and splicing expertise from what copper cabling requires.", correct: true },
+                    { text: "Fiber optic cabling requires specific grounding to be immune to EMI.", correct: false },
+                    { text: "Fiber optic cabling is susceptible to loss of signal due to RFI.", correct: false },
+                    { text: "Fiber optic cable is able to withstand rough handling.", correct: false },
+                    { text: "Fiber optic provides higher data capacity but is more expensive than copper cabling.", correct: true }
+                ]
+            },
+            {
+                id: "157",
+                type: "matching",
+                q: "157. Match each description with an appropriate IP address. (Not all options are used.)",
+                tableHeaders: ["Description", "IP Address"],
+                rows: [
+                    {
+                        left: "an experimental address",
+                        answer: "240.2.6.255"
+                    },
+                    {
+                        left: "a link-local address",
+                        answer: "169.254.1.5"
+                    },
+                    {
+                        left: "a public address",
+                        answer: "198.133.219.2"
+                    },
+                    {
+                        left: "a loopback address",
+                        answer: "127.0.0.1"
+                    }
+                ],
+                pool: [
+                    "198.133.219.2",
+                    "127.0.0.1",
+                    "169.254.1.5",
+                    "240.2.6.255"
+                ],
+                explanation: "127.0.0.0/8 = loopback, 169.254.0.0/16 = link-local (APIPA), 240.0.0.0/4 = experimentální rozsah, 198.133.219.2 = veřejná IP adresa."
+            },
+            {
+                id: "158",
+                q: "158. A user is executing a tracert to a remote device. At what point would a router, which is in the path to the destination device, stop forwarding the packet?",
+                multi: 1,
+                options: [
+                    { text: "when the router receives an ICMP Time Exceeded message", correct: false },
+                    { text: "when the RTT value reaches zero", correct: false },
+                    { text: "when the host responds with an ICMP Echo Reply message", correct: false },
+                    { text: "when the value in the TTL field reaches zero", correct: true },
+                    { text: "when the values of both the Echo Request and Echo Reply messages reach zero", correct: false }
+                ]
+            },
+            {
+                id: "159",
+                q: "159. Users report that the network access is slow. After questioning the employees, the network administrator learned that one employee downloaded a third-party scanning program for the printer. What type of malware might be introduced that causes slow performance of the network?",
+                multi: 1,
+                options: [
+                    { text: "virus", correct: false },
+                    { text: "worm", correct: true },
+                    { text: "phishing", correct: false },
+                    { text: "spam", correct: false }
+                ]
+            }
+        ];
+
+        // Stav aplikace
+        let questions = [];
+        let mixedQuestions = [];
+        let currentIndex = 0;
+        let currentMode = 'quiz'; // 'quiz' | 'mixed' | 'all' | 'wrong'
+
+        // Uložené odpovědi uživatele:
+        // pro choice: { selected: [indexy], evaluated: boolean, isCorrect: boolean }
+        // pro matching: { matches: { [rowIdx]: string }, evaluated: boolean, isCorrect: boolean }
+        let userAnswers = {};
+
+        function isMatching(q) {
+            return q.type === 'matching';
+        }
+
+        function getActiveQuizList() {
+            return currentMode === 'mixed' ? mixedQuestions : questions;
+        }
+
+        function findQuestionById(qId) {
+            return getActiveQuizList().find(item => item.id === qId)
+                || questions.find(item => item.id === qId)
+                || mixedQuestions.find(item => item.id === qId);
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function shuffleOptionsForList(list) {
+            list.forEach(q => {
+                if (!isMatching(q) && q.options && q.options.length > 1) {
+                    const prevOrder = q.options.map(o => o.text).join('|');
+                    let shuffled = shuffleArray(q.options);
+                    if (shuffled.map(o => o.text).join('|') === prevOrder) {
+                        shuffled = shuffleArray(shuffled);
+                    }
+                    q.options = shuffled;
+                }
+            });
+        }
+
+        function init() {
+            questions = JSON.parse(JSON.stringify(rawQuestions));
+            shuffleOptionsForList(questions);
+            buildMixedPool(25);
+            updateStats();
+            populateJumpSelect();
+            renderQuizView();
+        }
+
+        function buildMixedPool(count) {
+            const sourceCopy = JSON.parse(JSON.stringify(rawQuestions));
+
+            const groupedByBase = {};
+            sourceCopy.forEach(q => {
+                const baseId = q.id.split(' ')[0];
+                if (!groupedByBase[baseId]) groupedByBase[baseId] = [];
+                groupedByBase[baseId].push(q);
+            });
+
+            const uniqueBaseQuestions = Object.values(groupedByBase).map(group => {
+                return group[Math.floor(Math.random() * group.length)];
+            });
+
+            const singleChoice = shuffleArray(uniqueBaseQuestions.filter(q => !isMatching(q) && q.multi === 1));
+            const multiOrMatching = shuffleArray(uniqueBaseQuestions.filter(q => isMatching(q) || q.multi > 1));
+
+            const targetMulti = Math.min(multiOrMatching.length, Math.max(1, Math.round(count * 0.35)));
+            const targetSingle = Math.min(singleChoice.length, count - targetMulti);
+
+            let combined = [
+                ...singleChoice.slice(0, targetSingle),
+                ...multiOrMatching.slice(0, targetMulti)
+            ];
+
+            if (combined.length < count) {
+                const usedIds = new Set(combined.map(q => q.id));
+                const leftovers = shuffleArray(uniqueBaseQuestions.filter(q => !usedIds.has(q.id)));
+                combined = combined.concat(leftovers.slice(0, count - combined.length));
+            }
+
+            mixedQuestions = shuffleArray(combined);
+            shuffleOptionsForList(mixedQuestions);
+
+            document.getElementById('badge-mixed-count').textContent = mixedQuestions.length;
+        }
+
+        function generateMixedSet() {
+            const size = parseInt(document.getElementById('mixed-size-select').value, 10) || 25;
+            mixedQuestions.forEach(q => {
+                delete userAnswers[q.id];
+            });
+            buildMixedPool(size);
+            currentIndex = 0;
+            updateStats();
+            populateJumpSelect();
+            renderQuizView();
+        }
+
+        function populateJumpSelect() {
+            const select = document.getElementById('question-jump');
+            const activeList = getActiveQuizList();
+            select.innerHTML = '';
+            activeList.forEach((q, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                const state = userAnswers[q.id];
+                let mark = '';
+                if (state && state.evaluated) {
+                    mark = state.isCorrect ? ' ✅' : ' ❌';
+                }
+                const typeTag = isMatching(q)
+                    ? ' [tabulka]'
+                    : (q.multi > 1 ? ` [${q.multi} odp.]` : '');
+                opt.textContent = `Otázka ${q.id}${typeTag}${mark}`;
+                select.appendChild(opt);
+            });
+            if (currentIndex >= activeList.length) currentIndex = 0;
+            select.value = currentIndex;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            currentIndex = 0;
+
+            const btnQuiz = document.getElementById('btn-mode-quiz');
+            const btnMixed = document.getElementById('btn-mode-mixed');
+            const btnAll = document.getElementById('btn-mode-all');
+            const btnWrong = document.getElementById('btn-mode-wrong');
+            const searchContainer = document.getElementById('search-container');
+            const mixedControls = document.getElementById('mixed-controls');
+            const subtitle = document.getElementById('header-subtitle');
+
+            [btnQuiz, btnMixed, btnAll, btnWrong].forEach(btn => {
+                btn.className = "px-4 py-2 rounded-xl font-medium text-sm transition-all bg-slate-800 text-slate-300 hover:bg-slate-700 flex items-center gap-1.5";
+            });
+
+            if (mode === 'quiz' || mode === 'mixed') {
+                const activeBtn = mode === 'quiz' ? btnQuiz : btnMixed;
+                const activeColor = mode === 'mixed' ? 'bg-indigo-600 shadow-indigo-600/20' : 'bg-blue-600 shadow-blue-600/20';
+                activeBtn.className = `px-4 py-2 rounded-xl font-medium text-sm transition-all ${activeColor} text-white shadow-md flex items-center gap-1.5`;
+
+                document.getElementById('view-quiz').classList.remove('hidden');
+                document.getElementById('view-all').classList.add('hidden');
+                searchContainer.classList.add('hidden');
+                mixedControls.classList.toggle('hidden', mode !== 'mixed');
+
+                subtitle.textContent = mode === 'mixed'
+                    ? `Smíšený náhodný test (${mixedQuestions.length} otázek)`
+                    : "Kompletní databáze otázek (náhodné pořadí odpovědí)";
+
+                updateStats();
+                populateJumpSelect();
+                renderQuizView();
+            } else {
+                const activeBtn = mode === 'all' ? btnAll : btnWrong;
+                activeBtn.className = "px-4 py-2 rounded-xl font-medium text-sm transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20 flex items-center gap-1.5";
+                document.getElementById('view-quiz').classList.add('hidden');
+                document.getElementById('view-all').classList.remove('hidden');
+                mixedControls.classList.add('hidden');
+                searchContainer.classList.toggle('hidden', mode === 'wrong');
+                subtitle.textContent = "Kompletní databáze otázek (náhodné pořadí odpovědí)";
+                updateStats();
+                renderAllView();
+            }
+        }
+
+        function shuffleQuestions() {
+            const targetList = currentMode === 'mixed' ? mixedQuestions : questions;
+
+            for (let i = targetList.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [targetList[i], targetList[j]] = [targetList[j], targetList[i]];
+            }
+
+            targetList.forEach(q => {
+                if (!userAnswers[q.id] || !userAnswers[q.id].evaluated) {
+                    shuffleOptionsForList([q]);
+                }
+            });
+
+            currentIndex = 0;
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        function resetProgress() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmReset() {
+            userAnswers = {};
+            questions = JSON.parse(JSON.stringify(rawQuestions));
+            shuffleOptionsForList(questions);
+            const size = parseInt(document.getElementById('mixed-size-select').value, 10) || 25;
+            buildMixedPool(size);
+            currentIndex = 0;
+            closeResetModal();
+            updateStats();
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        function updateStats() {
+            const activeList = currentMode === 'mixed' ? mixedQuestions : questions;
+            let correctCount = 0;
+            let wrongCount = 0;
+            let totalWrongGlobal = 0;
+
+            Object.values(userAnswers).forEach(ans => {
+                if (ans.evaluated && !ans.isCorrect) totalWrongGlobal++;
+            });
+
+            activeList.forEach(q => {
+                const ans = userAnswers[q.id];
+                if (ans && ans.evaluated) {
+                    if (ans.isCorrect) correctCount++;
+                    else wrongCount++;
+                }
+            });
+
+            document.getElementById('header-total').textContent = activeList.length;
+            document.getElementById('header-correct').textContent = correctCount;
+            document.getElementById('header-wrong').textContent = wrongCount;
+            document.getElementById('badge-wrong').textContent = totalWrongGlobal;
+
+            const answeredTotal = correctCount + wrongCount;
+            const percent = activeList.length > 0 ? Math.round((answeredTotal / activeList.length) * 100) : 0;
+            document.getElementById('quiz-percent').textContent = `${percent}% vyhodnoceno`;
+            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+        }
+
+        function renderQuizView() {
+            const activeList = getActiveQuizList();
+            const q = activeList[currentIndex];
+            if (!q) return;
+
+            document.getElementById('quiz-current-num').textContent = currentIndex + 1;
+            document.getElementById('quiz-total-num').textContent = activeList.length;
+            document.getElementById('question-jump').value = currentIndex;
+
+            document.getElementById('btn-prev').disabled = currentIndex === 0;
+            document.getElementById('btn-next').disabled = currentIndex === activeList.length - 1;
+
+            const card = document.getElementById('quiz-card');
+            card.innerHTML = buildQuestionHTML(q, false);
+        }
+
+        function renderAllView() {
+            const container = document.getElementById('view-all');
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const revealAll = document.getElementById('toggle-reveal-all').checked;
+
+            let filtered = questions;
+
+            if (currentMode === 'wrong') {
+                filtered = questions.filter(q => userAnswers[q.id] && userAnswers[q.id].evaluated && !userAnswers[q.id].isCorrect);
+                if (filtered.length === 0) {
+                    container.innerHTML = `
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
+                            <div class="w-14 h-14 rounded-full bg-emerald-950 text-emerald-400 flex items-center justify-center mx-auto mb-4 text-2xl">🎉</div>
+                            <h3 class="text-lg font-bold text-white mb-1">Zatím žádné chybné odpovědi!</h3>
+                            <p class="text-sm text-slate-400">Jakmile uděláš v testu chybu, otázka se objeví zde pro snadné zopakování.</p>
+                        </div>
+                    `;
+                    return;
+                }
+            } else if (query) {
+                filtered = questions.filter(q => {
+                    const inTitle = q.q.toLowerCase().includes(query);
+                    const inExhibit = q.exhibit ? q.exhibit.toLowerCase().includes(query) : false;
+                    const inOpts = q.options ? q.options.some(o => o.text.toLowerCase().includes(query)) : false;
+                    const inMatching = isMatching(q)
+                        ? (q.rows.some(r => r.left.toLowerCase().includes(query) || r.answer.toLowerCase().includes(query))
+                            || q.pool.some(p => p.toLowerCase().includes(query)))
+                        : false;
+                    return inTitle || inExhibit || inOpts || inMatching;
+                });
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">
+                        Nebyly nalezeny žádné otázky odpovídající hledanému výrazu.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(q => `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-lg">
+                    ${buildQuestionHTML(q, revealAll)}
+                </div>
+            `).join('');
+        }
+
+        function buildMatchingHTML(q, forceReveal) {
+            const state = userAnswers[q.id] || { matches: {}, evaluated: false, isCorrect: false };
+            const matches = state.matches || {};
+            const isEvaluated = state.evaluated || forceReveal;
+
+            const usedValues = Object.values(matches).filter(Boolean);
+
+            // Seskupení povolených odpovědí podle levého štítku (umožňuje zadat položky v rámci jedné kategorie v libovolném pořadí)
+            const validAnswersByGroup = {};
+            const rowIndicesByGroup = {};
+            q.rows.forEach((r, i) => {
+                if (!validAnswersByGroup[r.left]) validAnswersByGroup[r.left] = [];
+                if (!rowIndicesByGroup[r.left]) rowIndicesByGroup[r.left] = [];
+                validAnswersByGroup[r.left].push(r.answer);
+                rowIndicesByGroup[r.left].push(i);
+            });
+
+            // Předvýpočet správnosti pro každý řádek a zjištění chybějících správných položek v každé kategorii
+            const rowCorrectMap = {};
+            const missingAnswersByGroup = {};
+
+            Object.keys(rowIndicesByGroup).forEach(groupKey => {
+                const indices = rowIndicesByGroup[groupKey];
+                const expectedList = [...validAnswersByGroup[groupKey]];
+
+                // Nejprve spárujeme odpovědi, které patří do dané kategorie
+                indices.forEach(idx => {
+                    const chosen = forceReveal ? q.rows[idx].answer : (matches[idx] || "");
+                    const foundAt = expectedList.indexOf(chosen);
+                    if (foundAt !== -1) {
+                        rowCorrectMap[idx] = true;
+                        expectedList.splice(foundAt, 1);
+                    } else {
+                        rowCorrectMap[idx] = false;
+                    }
+                });
+
+                missingAnswersByGroup[groupKey] = expectedList;
+            });
+
+            const poolHTML = `
+                <div class="mb-5 p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+                        Dostupné položky k přiřazení (kliknutím přiřadíš do prvního volného řádku):
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        ${q.pool.map(item => {
+                            const countUsed = usedValues.filter(v => v === item).length;
+                            const isFullyUsed = !q.allowReusePool && countUsed > 0;
+                            const chipClass = isEvaluated
+                                ? "bg-slate-900 border-slate-800 text-slate-500 cursor-default"
+                                : (isFullyUsed
+                                    ? "bg-blue-950/40 border-blue-700/50 text-blue-300 opacity-60 hover:opacity-100 cursor-pointer"
+                                    : "bg-slate-800 hover:bg-blue-600/20 hover:border-blue-500 text-slate-200 border-slate-700 cursor-pointer");
+                            return `
+                                <button type="button" ${isEvaluated ? 'disabled' : `onclick="quickAssignMatch('${q.id}', '${escapeAttr(item)}')"`} class="px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-medium transition-all text-left ${chipClass}">
+                                    ${escapeHTML(item)}${q.allowReusePool && countUsed > 0 ? ` <span class="text-blue-400">(${countUsed}×)</span>` : ''}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            const rowsHTML = q.rows.map((row, idx) => {
+                const chosen = forceReveal ? row.answer : (matches[idx] || "");
+                const rowCorrect = Boolean(rowCorrectMap[idx]);
+
+                let selectClass = "bg-slate-950 border-slate-700 text-white focus:border-blue-500";
+                let statusIcon = "";
+                let correctionNote = "";
+
+                if (isEvaluated) {
+                    if (rowCorrect) {
+                        selectClass = "bg-emerald-950/60 border-emerald-500 text-emerald-200";
+                        statusIcon = `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-700 shrink-0">✓ Správně</span>`;
+                    } else {
+                        selectClass = "bg-rose-950/60 border-rose-500 text-rose-200";
+                        statusIcon = `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-rose-950 text-rose-400 border border-rose-700 shrink-0">✕ Chybně</span>`;
+                        const fallbackAnswer = (missingAnswersByGroup[row.left] && missingAnswersByGroup[row.left].shift()) || row.answer;
+                        correctionNote = `<div class="mt-1.5 text-xs text-emerald-400 font-medium">Správně: ${escapeHTML(fallbackAnswer)}</div>`;
+                    }
+                }
+
+                const optionsMarkup = `
+                    <option value="">-- Vyber možnost --</option>
+                    ${q.pool.map(opt => {
+                        const takenByOther = !q.allowReusePool
+                            && Object.entries(matches).some(([k, v]) => Number(k) !== idx && v === opt);
+                        const selectedAttr = chosen === opt ? "selected" : "";
+                        const disabledAttr = (!isEvaluated && takenByOther) ? "disabled" : "";
+                        return `<option value="${escapeAttr(opt)}" ${selectedAttr} ${disabledAttr}>${escapeHTML(opt)}${takenByOther ? " (již použito)" : ""}</option>`;
+                    }).join('')}
+                `;
+
+                return `
+                    <tr class="border-t border-slate-800/90 hover:bg-slate-800/30 transition-colors">
+                        <td class="p-3.5 sm:p-4 text-sm sm:text-base text-slate-200 font-medium align-top">
+                            ${escapeHTML(row.left)}
+                        </td>
+                        <td class="p-3.5 sm:p-4 align-top">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                <select ${isEvaluated ? 'disabled' : `onchange="setRowMatch('${q.id}', ${idx}, this.value)"`} class="w-full sm:w-auto min-w-[220px] flex-1 rounded-xl border px-3 py-2 text-sm focus:outline-none ${selectClass}">
+                                    ${optionsMarkup}
+                                </select>
+                                ${statusIcon}
+                            </div>
+                            ${correctionNote}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const filledCount = q.rows.filter((_, idx) => Boolean(matches[idx])).length;
+            const totalRows = q.rows.length;
+
+            let actionButtons = '';
+            if (!forceReveal) {
+                if (!state.evaluated) {
+                    const canSubmit = filledCount === totalRows;
+                    actionButtons = `
+                        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="evaluateMatching('${q.id}')" ${canSubmit ? '' : 'disabled'} class="px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${canSubmit ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                                    Vyhodnotit tabulku (${filledCount}/${totalRows})
+                                </button>
+                                <button onclick="clearMatching('${q.id}')" class="px-3.5 py-2.5 rounded-xl font-medium text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">
+                                    Vymazat výběr
+                                </button>
+                            </div>
+                            <button onclick="revealMatchingAnswer('${q.id}')" class="px-4 py-2.5 rounded-xl font-medium text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">
+                                Zobrazit správné spojení
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    actionButtons = `
+                        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
+                            <button onclick="retryQuestion('${q.id}')" class="px-4 py-2 rounded-xl font-medium text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">
+                                Zkusit tabulku znovu
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+
+            return `
+                ${poolHTML}
+                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/50">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800/80 text-xs uppercase tracking-wider text-slate-300">
+                                <th class="p-3.5 sm:p-4 font-semibold w-5/12">${escapeHTML(q.tableHeaders[0])}</th>
+                                <th class="p-3.5 sm:p-4 font-semibold w-7/12">${escapeHTML(q.tableHeaders[1])}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHTML}
+                        </tbody>
+                    </table>
+                </div>
+                ${actionButtons}
+            `;
+        }
+
+        function buildQuestionHTML(q, forceReveal) {
+            const state = userAnswers[q.id] || { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            const isEvaluated = state.evaluated || forceReveal;
+
+            const badgeType = isMatching(q)
+                ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-cyan-950/80 text-cyan-300 border border-cyan-800/60">Interaktivní spojovací tabulka</span>`
+                : (q.multi > 1
+                    ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-amber-950/80 text-amber-300 border border-amber-800/60">Vyber ${q.multi} odpovědi</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Jedna správná odpověď</span>`);
+
+            const badgeMixed = currentMode === 'mixed'
+                ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium bg-indigo-950/80 text-indigo-300 border border-indigo-800/60">Smíšený test</span>`
+                : '';
+
+            let statusBadge = '';
+            if (state.evaluated) {
+                statusBadge = state.isCorrect
+                    ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">✓ Správně</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-rose-950 text-rose-400 border border-rose-800">✕ Chybně</span>`;
+            }
+
+            let exhibitHTML = '';
+            if (q.exhibit) {
+                if (q.exhibitType === 'cli') {
+                    exhibitHTML = `
+                        <div class="mb-5 rounded-xl bg-slate-950 border border-slate-700/80 overflow-hidden shadow-inner">
+                            <div class="px-3.5 py-1.5 bg-slate-800/80 border-b border-slate-700/80 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                Výpis terminálu (Exhibit)
+                            </div>
+                            <pre class="p-3.5 sm:p-4 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto leading-relaxed">${escapeHTML(q.exhibit)}</pre>
+                        </div>
+                    `;
+                } else {
+                    exhibitHTML = `
+                        <div class="mb-5 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-slate-300">
+                            <span class="font-semibold text-cyan-400">Podklad ze schématu (Exhibit):</span> ${escapeHTML(q.exhibit)}
+                        </div>
+                    `;
+                }
+            }
+
+            const explanationHTML = (isEvaluated && q.explanation) ? `
+                <div class="mt-4 p-3.5 rounded-xl bg-blue-950/30 border border-blue-800/50 text-xs sm:text-sm text-blue-200">
+                    <span class="font-semibold text-blue-400">Vysvětlení:</span> ${escapeHTML(q.explanation)}
+                </div>
+            ` : '';
+
+            if (isMatching(q)) {
+                return `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${badgeMixed}
+                            ${badgeType}
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-semibold text-white leading-relaxed mb-4">${escapeHTML(q.q)}</h2>
+                    ${exhibitHTML}
+                    ${buildMatchingHTML(q, forceReveal)}
+                    ${explanationHTML}
+                `;
+            }
+
+            const optionsHTML = q.options.map((opt, idx) => {
+                const isSelected = state.selected.includes(idx);
+                let containerClass = "border-slate-700/80 bg-slate-950/60 hover:bg-slate-800/80 hover:border-slate-600 cursor-pointer";
+                let iconHTML = q.multi > 1
+                    ? `<div class="w-5 h-5 rounded border border-slate-600 flex items-center justify-center shrink-0 ${isSelected ? 'bg-blue-600 border-blue-500 text-white' : ''}">${isSelected ? '✓' : ''}</div>`
+                    : `<div class="w-5 h-5 rounded-full border border-slate-600 flex items-center justify-center shrink-0 ${isSelected ? 'border-blue-500' : ''}">${isSelected ? '<div class="w-2.5 h-2.5 rounded-full bg-blue-500"></div>' : ''}</div>`;
+
+                if (isSelected && !isEvaluated) {
+                    containerClass = "border-blue-500 bg-blue-950/30 text-white cursor-pointer";
+                }
+
+                if (isEvaluated) {
+                    if (opt.correct) {
+                        containerClass = "border-emerald-500/80 bg-emerald-950/40 text-emerald-100 cursor-default";
+                        iconHTML = `<div class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xs font-bold">✓</div>`;
+                    } else if (isSelected && !opt.correct) {
+                        containerClass = "border-rose-500/80 bg-rose-950/40 text-rose-100 cursor-default";
+                        iconHTML = `<div class="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 text-xs font-bold">✕</div>`;
+                    } else {
+                        containerClass = "border-slate-800 bg-slate-950/30 text-slate-400 opacity-70 cursor-default";
+                    }
+                }
+
+                return `
+                    <div onclick="toggleOption('${q.id}', ${idx})" class="flex items-start gap-3.5 p-3.5 sm:p-4 rounded-xl border transition-all select-none ${containerClass}">
+                        <div class="mt-0.5">${iconHTML}</div>
+                        <div class="text-sm sm:text-base leading-relaxed flex-1 whitespace-pre-line">${escapeHTML(opt.text)}</div>
+                    </div>
+                `;
+            }).join('');
+
+            let actionButtons = '';
+            if (!forceReveal) {
+                if (!state.evaluated) {
+                    const canSubmit = state.selected.length === q.multi;
+                    actionButtons = `
+                        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
+                            <button onclick="evaluateQuestion('${q.id}')" ${canSubmit ? '' : 'disabled'} class="px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${canSubmit ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                                Vyhodnotit odpověď (${state.selected.length}/${q.multi})
+                            </button>
+                            <button onclick="revealSingleAnswer('${q.id}')" class="px-4 py-2.5 rounded-xl font-medium text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">
+                                Zobrazit správnou odpověď
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    actionButtons = `
+                        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
+                            <button onclick="retryQuestion('${q.id}')" class="px-4 py-2 rounded-xl font-medium text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors">
+                                Zkusit otázku znovu (jiné pořadí odpovědí)
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+
+            return `
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        ${badgeMixed}
+                        ${badgeType}
+                        ${statusBadge}
+                    </div>
+                </div>
+                <h2 class="text-base sm:text-lg font-semibold text-white leading-relaxed mb-4">${escapeHTML(q.q)}</h2>
+                ${exhibitHTML}
+                <div class="space-y-2.5">
+                    ${optionsHTML}
+                </div>
+                ${explanationHTML}
+                ${actionButtons}
+            `;
+        }
+
+        // Interakce se spojovací tabulkou
+        function setRowMatch(qId, rowIdx, value) {
+            const q = findQuestionById(qId);
+            if (!q || !isMatching(q)) return;
+
+            if (!userAnswers[qId]) {
+                userAnswers[qId] = { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            }
+            const state = userAnswers[qId];
+            if (state.evaluated) return;
+
+            if (value) {
+                state.matches[rowIdx] = value;
+            } else {
+                delete state.matches[rowIdx];
+            }
+            refreshCurrentView();
+        }
+
+        function quickAssignMatch(qId, value) {
+            const q = findQuestionById(qId);
+            if (!q || !isMatching(q)) return;
+
+            if (!userAnswers[qId]) {
+                userAnswers[qId] = { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            }
+            const state = userAnswers[qId];
+            if (state.evaluated) return;
+
+            const existingRowKey = Object.keys(state.matches).find(k => state.matches[k] === value);
+            if (!q.allowReusePool && existingRowKey !== undefined) {
+                delete state.matches[existingRowKey];
+                refreshCurrentView();
+                return;
+            }
+
+            const emptyIdx = q.rows.findIndex((_, idx) => !state.matches[idx]);
+            if (emptyIdx !== -1) {
+                state.matches[emptyIdx] = value;
+                refreshCurrentView();
+            }
+        }
+
+        function clearMatching(qId) {
+            const q = findQuestionById(qId);
+            if (!q || !isMatching(q)) return;
+            userAnswers[qId] = { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            refreshCurrentView();
+        }
+
+        function isMatchingCorrect(q, matches) {
+            const groupedExpected = {};
+            const groupedActual = {};
+
+            q.rows.forEach((row, idx) => {
+                if (!groupedExpected[row.left]) groupedExpected[row.left] = [];
+                if (!groupedActual[row.left]) groupedActual[row.left] = [];
+                groupedExpected[row.left].push(row.answer);
+                groupedActual[row.left].push(matches[idx] || "");
+            });
+
+            return Object.keys(groupedExpected).every(groupKey => {
+                const exp = [...groupedExpected[groupKey]].sort();
+                const act = [...groupedActual[groupKey]].sort();
+                return exp.length === act.length && exp.every((val, i) => val === act[i]);
+            });
+        }
+
+        function evaluateMatching(qId) {
+            const q = findQuestionById(qId);
+            const state = userAnswers[qId];
+            if (!q || !isMatching(q) || !state) return;
+
+            const allFilled = q.rows.every((_, idx) => Boolean(state.matches[idx]));
+            if (!allFilled) return;
+
+            const isCorrect = isMatchingCorrect(q, state.matches);
+            state.evaluated = true;
+            state.isCorrect = isCorrect;
+
+            updateStats();
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        function revealMatchingAnswer(qId) {
+            const q = findQuestionById(qId);
+            if (!q || !isMatching(q)) return;
+
+            if (!userAnswers[qId]) {
+                userAnswers[qId] = { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            }
+            const state = userAnswers[qId];
+            const isCorrect = isMatchingCorrect(q, state.matches);
+            state.evaluated = true;
+            state.isCorrect = isCorrect;
+
+            updateStats();
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        // Výběr možnosti u klasické otázky
+        function toggleOption(qId, optIdx) {
+            const q = findQuestionById(qId);
+            if (!q || isMatching(q)) return;
+
+            if (!userAnswers[qId]) {
+                userAnswers[qId] = { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            }
+
+            const state = userAnswers[qId];
+            if (state.evaluated) return;
+
+            if (q.multi === 1) {
+                state.selected = [optIdx];
+            } else {
+                const existingPos = state.selected.indexOf(optIdx);
+                if (existingPos > -1) {
+                    state.selected.splice(existingPos, 1);
+                } else {
+                    if (state.selected.length < q.multi) {
+                        state.selected.push(optIdx);
+                    } else {
+                        state.selected.shift();
+                        state.selected.push(optIdx);
+                    }
+                }
+            }
+
+            refreshCurrentView();
+        }
+
+        function evaluateQuestion(qId) {
+            const q = findQuestionById(qId);
+            const state = userAnswers[qId];
+            if (!q || isMatching(q) || !state || state.selected.length !== q.multi) return;
+
+            const correctIndices = q.options
+                .map((opt, idx) => opt.correct ? idx : -1)
+                .filter(idx => idx !== -1);
+
+            const isCorrect = correctIndices.length === state.selected.length &&
+                correctIndices.every(idx => state.selected.includes(idx));
+
+            state.evaluated = true;
+            state.isCorrect = isCorrect;
+
+            updateStats();
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        function revealSingleAnswer(qId) {
+            const q = findQuestionById(qId);
+            if (!q || isMatching(q)) return;
+
+            if (!userAnswers[qId]) {
+                userAnswers[qId] = { selected: [], matches: {}, evaluated: false, isCorrect: false };
+            }
+
+            const state = userAnswers[qId];
+            const correctIndices = q.options
+                .map((opt, idx) => opt.correct ? idx : -1)
+                .filter(idx => idx !== -1);
+
+            const isCorrect = correctIndices.length === state.selected.length &&
+                correctIndices.every(idx => state.selected.includes(idx));
+
+            state.evaluated = true;
+            state.isCorrect = isCorrect;
+
+            updateStats();
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        function retryQuestion(qId) {
+            delete userAnswers[qId];
+
+            const qMain = questions.find(item => item.id === qId);
+            if (qMain) shuffleOptionsForList([qMain]);
+
+            const qMixed = mixedQuestions.find(item => item.id === qId);
+            if (qMixed) shuffleOptionsForList([qMixed]);
+
+            updateStats();
+            populateJumpSelect();
+            refreshCurrentView();
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuizView();
+            }
+        }
+
+        function nextQuestion() {
+            const activeList = getActiveQuizList();
+            if (currentIndex < activeList.length - 1) {
+                currentIndex++;
+                renderQuizView();
+            }
+        }
+
+        function jumpToQuestion(val) {
+            currentIndex = parseInt(val, 10);
+            renderQuizView();
+        }
+
+        function refreshCurrentView() {
+            if (currentMode === 'quiz' || currentMode === 'mixed') {
+                renderQuizView();
+            } else {
+                renderAllView();
+            }
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/['"\\]/g, ch => ({
+                "'": "\\'",
+                '"': "&quot;",
+                "\\": "\\\\"
+            }[ch]));
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (currentMode !== 'quiz' && currentMode !== 'mixed') return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.key === 'ArrowRight') nextQuestion();
+            if (e.key === 'ArrowLeft') prevQuestion();
+        });
+
+        window.onload = init;
+    </script>
+</body>
+</html>
